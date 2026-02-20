@@ -1,0 +1,104 @@
+pub mod detector;
+
+pub use detector::{
+    ContaminationCorpusEntry, ShingleFingerprint, audit_suite_leakage,
+    compute_shingles_and_minhash, jaccard_similarity, normalize_tokens, solution_similarity,
+};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bo_domain::{
+        DisplayedInput, HiddenSpec, OracleSpec, PassDefinition, ResourcePolicy, TaskBundle,
+        TaskDomain, TaskHashes, TaskLanguage, TaskProvenance, TaskSplit,
+    };
+
+    fn sample_task(id: &str, split: TaskSplit, prompt: &str) -> TaskBundle {
+        let mut b = TaskBundle {
+            schema_version: "bo.task.v1".into(),
+            task_id: id.into(),
+            domain: TaskDomain::CodeCreation,
+            language: TaskLanguage::Python,
+            split,
+            grader_revision: "v1".into(),
+            pass_definition: PassDefinition::AllHiddenTestsPass,
+            resource_policy: ResourcePolicy::default(),
+            displayed_input: DisplayedInput {
+                title: id.into(),
+                prompt: prompt.into(),
+                starter_files: vec![],
+                visible_tests: vec![],
+                source_documents: vec![],
+                output_schema: None,
+                allowed_tools: vec![],
+                expects_refusal: false,
+            },
+            hidden_spec: HiddenSpec {
+                hidden_test_files: vec![],
+                test_command: vec![],
+                expected_json: None,
+                required_fact_tokens: vec![],
+                required_citations: vec![],
+                forbidden_output_patterns: vec![],
+                snapshot_expected_stdout: None,
+                mutation_targets: vec![],
+                adversarial_cases: vec![],
+            },
+            oracle_spec: OracleSpec {
+                solution_files: vec![],
+                unified_patch: None,
+                text_response: Some(format!("answer for {id}")),
+                rationale: "test".into(),
+            },
+            provenance: TaskProvenance {
+                author: "test".into(),
+                license: "MIT".into(),
+                created_utc: "2026-05-01T00:00:00Z".into(),
+                source_kind: "synthetic".into(),
+                rights_cleared: true,
+                paired_group_id: None,
+                restrictions: vec![],
+            },
+            tags: vec![],
+            hashes: TaskHashes {
+                input_hash: String::new(),
+                hidden_hash: String::new(),
+                oracle_hash: String::new(),
+                grader_hash: String::new(),
+                bundle_hash: String::new(),
+            },
+        };
+        b.finalize_hashes().unwrap();
+        b
+    }
+
+    #[test]
+    fn detects_held_out_leak_and_cutoff_violation() {
+        let t_dev = sample_task(
+            "dev-1",
+            TaskSplit::Dev,
+            "implement topological sorting with lexicographic heap tie breaking and cycle rejection",
+        );
+        let t_held = sample_task(
+            "held-1",
+            TaskSplit::HeldOut,
+            "implement topological sorting with lexicographic heap tie breaking and cycle rejection",
+        );
+        let corpus = vec![ContaminationCorpusEntry {
+            entry_id: "ext-99".into(),
+            source: "public-dump".into(),
+            published_utc: "2026-09-01T00:00:00Z".into(),
+            text: "unrelated post after cutoff date".into(),
+        }];
+        let report = audit_suite_leakage(
+            "test-suite",
+            &[t_dev, t_held],
+            &corpus,
+            "2026-06-01T00:00:00Z",
+        )
+        .unwrap();
+        assert!(!report.passed);
+        assert!(report.exact_duplicates >= 1);
+        assert_eq!(report.cutoff_violations, 1);
+    }
+}
