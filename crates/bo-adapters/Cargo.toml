@@ -1,0 +1,21 @@
+[package]
+name = "bo-adapters"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bo-domain = { path = "../bo-domain" }
+bo-sandbox = { path = "../bo-sandbox" }
+chrono.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+ureq.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+bo-tasks = { path = "../bo-tasks" }
