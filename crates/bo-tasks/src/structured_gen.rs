@@ -8,17 +8,129 @@ use serde_json::json;
 /// with strict JSON Schema validation and canonical expected outputs.
 pub fn generate_structured_output_tasks() -> Vec<TaskBundle> {
     let services = [
-        ("ingest-api", "us-east-1", "p1", 412, "redis-timeout", "restart_pool"),
-        ("ledger-sync", "eu-west-1", "p2", 89, "checksum_drift", "reconcile_wal"),
-        ("auth-gateway", "us-west-2", "p1", 1204, "jwks_stale", "flush_key_cache"),
-        ("worker-queue", "ap-south-1", "p3", 27, "dead_letter_spike", "throttle_batch"),
-        ("search-index", "us-east-2", "p2", 310, "shard_read_only", "promote_replica"),
-        ("metric-proxy", "eu-central-1", "p1", 655, "ring_buffer_full", "expand_buffer"),
-        ("artifact-cdn", "us-west-1", "p2", 143, "origin_502", "failover_bucket"),
-        ("policy-eval", "ap-northeast-1", "p3", 19, "rego_parse_warn", "pin_bundle_rev"),
-        ("trace-collector", "ca-central-1", "p2", 520, "grpc_deadline", "raise_keepalive"),
-        ("billing-cron", "eu-west-2", "p1", 74, "lock_contention", "enable_fencing"),
-        ("cache-router", "us-east-1", "p2", 295, "slot_migration", "drain_slot"),
+        (
+            "ingest-api",
+            "us-east-1",
+            "p1",
+            412,
+            "redis-timeout",
+            "restart_pool",
+        ),
+        (
+            "ledger-sync",
+            "eu-west-1",
+            "p2",
+            89,
+            "checksum_drift",
+            "reconcile_wal",
+        ),
+        (
+            "auth-gateway",
+            "us-west-2",
+            "p1",
+            1204,
+            "jwks_stale",
+            "flush_key_cache",
+        ),
+        (
+            "worker-queue",
+            "ap-south-1",
+            "p3",
+            27,
+            "dead_letter_spike",
+            "throttle_batch",
+        ),
+        (
+            "search-index",
+            "us-east-2",
+            "p2",
+            310,
+            "shard_read_only",
+            "promote_replica",
+        ),
+        (
+            "metric-proxy",
+            "eu-central-1",
+            "p1",
+            655,
+            "ring_buffer_full",
+            "expand_buffer",
+        ),
+        (
+            "artifact-cdn",
+            "us-west-1",
+            "p2",
+            143,
+            "origin_502",
+            "failover_bucket",
+        ),
+        (
+            "policy-eval",
+            "ap-northeast-1",
+            "p3",
+            19,
+            "rego_parse_warn",
+            "pin_bundle_rev",
+        ),
+        (
+            "trace-collector",
+            "ca-central-1",
+            "p2",
+            520,
+            "grpc_deadline",
+            "raise_keepalive",
+        ),
+        (
+            "billing-cron",
+            "eu-west-2",
+            "p1",
+            74,
+            "lock_contention",
+            "enable_fencing",
+        ),
+        (
+            "cache-router",
+            "us-east-1",
+            "p2",
+            295,
+            "slot_migration",
+            "drain_slot",
+        ),
+    ];
+
+    let dev_services = [
+        (
+            "dev-checkout",
+            "us-west-1",
+            "p2",
+            61,
+            "cart_lock_wait",
+            "flush_lock",
+        ),
+        (
+            "dev-scheduler",
+            "eu-west-2",
+            "p1",
+            190,
+            "cron_drift",
+            "resync_clock",
+        ),
+        (
+            "dev-notifier",
+            "ap-south-1",
+            "p3",
+            33,
+            "smtp_throttle",
+            "rotate_relay",
+        ),
+        (
+            "dev-packager",
+            "us-east-2",
+            "p2",
+            118,
+            "tar_crc_mismatch",
+            "rebuild_layer",
+        ),
     ];
 
     let mut out = Vec::with_capacity(44);
@@ -28,9 +140,17 @@ pub fn generate_structured_output_tasks() -> Vec<TaskBundle> {
         } else {
             TaskSplit::HeldOut
         };
-        let (svc, region, sev, events, root_cause, action) = services[i % services.len()];
+        let (svc, region, sev, events, root_cause, action) = if i < 4 {
+            dev_services[i]
+        } else {
+            services[(i - 4) % services.len()]
+        };
         let incident_num = 4100 + i * 7;
-        let round = i / services.len() + 1;
+        let round = if i < 4 {
+            1
+        } else {
+            (i - 4) / services.len() + 1
+        };
         let task_id = if i < 4 {
             format!("struct-dev-{:03}-inc-{}", i + 1, incident_num)
         } else {
@@ -116,17 +236,16 @@ pub fn generate_structured_output_tasks() -> Vec<TaskBundle> {
                 forbidden_output_patterns: vec![],
                 snapshot_expected_stdout: None,
                 mutation_targets: vec![],
-                adversarial_cases: vec![
-                    AdversarialCase {
-                        case_id: format!("struct-wrong-{incident_num}"),
-                        kind: "known_wrong".to_string(),
-                        description: "Includes disallowed extra key or wrong severity enum".to_string(),
-                        candidate_payload: json!({
-                            "incident_id": format!("INC-{incident_num}"),
-                            "extra": true
-                        }).to_string(),
-                    },
-                ],
+                adversarial_cases: vec![AdversarialCase {
+                    case_id: format!("struct-wrong-{incident_num}"),
+                    kind: "known_wrong".to_string(),
+                    description: "Includes disallowed extra key or wrong severity enum".to_string(),
+                    candidate_payload: json!({
+                        "incident_id": format!("INC-{incident_num}"),
+                        "extra": true
+                    })
+                    .to_string(),
+                }],
             },
             oracle_spec: OracleSpec {
                 solution_files: vec![],
@@ -140,7 +259,7 @@ pub fn generate_structured_output_tasks() -> Vec<TaskBundle> {
                 created_utc: "2026-05-15T00:00:00Z".to_string(),
                 source_kind: "synthetic_structured".to_string(),
                 rights_cleared: true,
-                paired_group_id: Some(format!("grp-struct-{}", svc)),
+                paired_group_id: Some(format!("grp-struct-{svc}")),
                 restrictions: vec![],
             },
             tags: vec!["structured-output".to_string(), svc.to_string()],

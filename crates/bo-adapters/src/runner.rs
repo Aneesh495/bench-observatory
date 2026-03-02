@@ -141,7 +141,8 @@ pub fn execute_subject_on_task(
             Ok(out) => {
                 let mut gen_files = Vec::new();
                 if let Some(first_starter) = public_view.displayed_input.starter_files.first() {
-                    let extracted = extract_code_block(&out.raw_text).unwrap_or_else(|| out.raw_text.clone());
+                    let extracted =
+                        extract_code_block(&out.raw_text).unwrap_or_else(|| out.raw_text.clone());
                     gen_files.push(RepoFile {
                         path: first_starter.path.clone(),
                         content: extracted,
@@ -231,7 +232,10 @@ pub fn execute_subject_on_task(
 fn extract_code_block(raw: &str) -> Option<String> {
     let start = raw.find("```")?;
     let after = &raw[start + 3..];
-    let after_lang = after.find('\n').map(|idx| &after[idx + 1..]).unwrap_or(after);
+    let after_lang = after
+        .find('\n')
+        .map(|idx| &after[idx + 1..])
+        .unwrap_or(after);
     let end = after_lang.find("```")?;
     Some(after_lang[..end].to_string())
 }

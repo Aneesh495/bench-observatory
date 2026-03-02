@@ -173,6 +173,7 @@ version = "0.1.0"
 dependencies = [
  "bo-domain",
  "bo-sandbox",
+ "bo-tasks",
  "chrono",
  "rand",
  "rand_chacha",
@@ -234,6 +235,7 @@ dependencies = [
  "chrono",
  "serde",
  "serde_json",
+ "tempfile",
  "tracing",
  "uuid",
 ]
@@ -244,6 +246,7 @@ version = "0.1.0"
 dependencies = [
  "bo-domain",
  "bo-sandbox",
+ "bo-tasks",
  "chrono",
  "regex",
  "serde",
@@ -292,7 +295,9 @@ dependencies = [
  "chrono",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
+ "tower",
  "tower-http",
  "tracing",
 ]
@@ -302,6 +307,7 @@ name = "bo-stats"
 version = "0.1.0"
 dependencies = [
  "bo-domain",
+ "chrono",
  "rand",
  "rand_chacha",
  "serde",

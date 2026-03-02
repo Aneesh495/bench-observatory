@@ -66,7 +66,12 @@ pub struct PricingSchedule {
 }
 
 impl PricingSchedule {
-    pub fn compute_cost_usd(&self, prompt_tokens: u64, completion_tokens: u64, cached_tokens: u64) -> f64 {
+    pub fn compute_cost_usd(
+        &self,
+        prompt_tokens: u64,
+        completion_tokens: u64,
+        cached_tokens: u64,
+    ) -> f64 {
         let uncached_prompt = prompt_tokens.saturating_sub(cached_tokens) as f64;
         let cached = cached_tokens as f64;
         let completion = completion_tokens as f64;
@@ -253,7 +258,7 @@ impl CampaignConfig {
                 message: "at least one RNG seed is required".to_string(),
             });
         }
-        if self.pass_k_values.is_empty() || self.pass_k_values.iter().any(|&k| k == 0) {
+        if self.pass_k_values.is_empty() || self.pass_k_values.contains(&0) {
             return Err(BoError::Validation {
                 field: "pass_k_values".to_string(),
                 message: "pass_k_values must contain positive integers".to_string(),

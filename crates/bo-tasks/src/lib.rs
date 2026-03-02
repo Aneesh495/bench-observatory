@@ -35,8 +35,7 @@ mod tests {
     #[test]
     fn bootstrap_produces_over_200_held_out_tasks_and_valid_seal() {
         let signer = ReceiptSigner::offline_reproducible_default();
-        let (catalog, manifest) =
-            bootstrap_observatory_suite("observatory-v1", &signer).unwrap();
+        let (catalog, manifest) = bootstrap_observatory_suite("observatory-v1", &signer).unwrap();
         assert_eq!(catalog.tasks.len(), 242);
         assert_eq!(manifest.held_out_tasks, 220);
         assert_eq!(manifest.dev_tasks, 22);

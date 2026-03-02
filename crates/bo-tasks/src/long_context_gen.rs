@@ -22,6 +22,13 @@ pub fn generate_long_context_tasks() -> Vec<TaskBundle> {
         "query-planner",
     ];
 
+    let dev_subsystems = [
+        "dev-frontend-gw",
+        "dev-session-store",
+        "dev-media-worker",
+        "dev-cron-runner",
+    ];
+
     let mut out = Vec::with_capacity(44);
     for i in 0..44usize {
         let split = if i < 4 {
@@ -29,8 +36,16 @@ pub fn generate_long_context_tasks() -> Vec<TaskBundle> {
         } else {
             TaskSplit::HeldOut
         };
-        let subsys = subsystems[i % subsystems.len()];
-        let cohort = i / subsystems.len() + 1;
+        let subsys = if i < 4 {
+            dev_subsystems[i]
+        } else {
+            subsystems[(i - 4) % subsystems.len()]
+        };
+        let cohort = if i < 4 {
+            1
+        } else {
+            (i - 4) / subsystems.len() + 1
+        };
         let trace_id = format!("tr-{subsys}-{:04}", 700 + i * 13);
         let needle_pos_a = 28 + (i * 7) % 45;
         let needle_pos_b = 112 + (i * 11) % 50;
@@ -49,6 +64,16 @@ pub fn generate_long_context_tasks() -> Vec<TaskBundle> {
                 lines.push(format!(
                     "seq={seq:04} ts=2026-05-18T11:{:02}:49Z trace={trace_id} subsystem={subsys} host={fault_node} level=ERROR code={err_code} msg=\"invariant violated after commit\"",
                     seq % 60
+                ));
+            } else if split == TaskSplit::Dev {
+                let noise_sub = dev_subsystems[(seq + i) % dev_subsystems.len()];
+                lines.push(format!(
+                    "seq={seq:04} ts=2026-04-09T08:{:02}:{:02}Z trace=tr-devbg-{:04} subsystem={noise_sub} host=devnode-{} level=DEBUG event=dev_probe rtt_ms={}",
+                    seq % 60,
+                    (seq * 5) % 60,
+                    5000 + seq,
+                    (seq % 8) + 1,
+                    3 + (seq % 25)
                 ));
             } else {
                 let noise_sub = subsystems[(seq + i) % subsystems.len()];
@@ -132,7 +157,8 @@ pub fn generate_long_context_tasks() -> Vec<TaskBundle> {
                 adversarial_cases: vec![AdversarialCase {
                     case_id: format!("lctx-wrong-{trace_id}"),
                     kind: "known_wrong".to_string(),
-                    description: "Selects background heartbeat node instead of multi-hop trace".to_string(),
+                    description: "Selects background heartbeat node instead of multi-hop trace"
+                        .to_string(),
                     candidate_payload: json!({
                         "trace_id": "tr-bg-1000",
                         "host": "node-bg-1",

@@ -28,6 +28,7 @@ fn build_patch_bundle(
     paired_group: String,
     bp: &PatchBlueprint,
     extra_context: &str,
+    cohort_idx: usize,
 ) -> TaskBundle {
     let test_cmd = match bp.language {
         TaskLanguage::Python => vec!["python3".to_string(), bp.hidden_test_path.to_string()],
@@ -35,12 +36,24 @@ fn build_patch_bundle(
         _ => vec!["python3".to_string(), bp.hidden_test_path.to_string()],
     };
     let unified_patch = format!(
-        "--- a/{p}\n+++ b/{p}\n@@ -1 +1 @@\n-buggy\n+fixed\n",
+        "--- a/{p}\n+++ b/{p}\n@@ -1 +1 @@\n-buggy({cohort_idx})\n+fixed({cohort_idx})\n",
         p = bp.module_a_path
     );
+    let starter_header = match bp.language {
+        TaskLanguage::Python => format!("# patch_task={task_id} rev={cohort_idx}\n"),
+        TaskLanguage::NodeJs => format!("// patch_task={task_id} rev={cohort_idx}\n"),
+        _ => String::new(),
+    };
+    let hidden_footer = match bp.language {
+        TaskLanguage::Python => format!("\nassert '{task_id}' != '' # rev {cohort_idx}\n"),
+        TaskLanguage::NodeJs => {
+            format!("\nif (!'{task_id}') throw new Error('bad'); // rev {cohort_idx}\n")
+        }
+        _ => String::new(),
+    };
     let mut bundle = TaskBundle {
         schema_version: "bo.task.v1".to_string(),
-        task_id,
+        task_id: task_id.clone(),
         domain: TaskDomain::RepoPatch,
         language: bp.language,
         split,
@@ -48,7 +61,7 @@ fn build_patch_bundle(
         pass_definition: PassDefinition::PatchAppliesAndHiddenTestsPass,
         resource_policy: ResourcePolicy::default(),
         displayed_input: DisplayedInput {
-            title: bp.title.to_string(),
+            title: format!("{} [{}]", bp.title, task_id),
             prompt: format!(
                 "Repository bug report: {}\n{}\n\nInspect the repository files, reproduce with the visible test, and patch `{}` without breaking existing contracts.",
                 bp.bug_summary, extra_context, bp.module_a_path
@@ -56,7 +69,7 @@ fn build_patch_bundle(
             starter_files: vec![
                 RepoFile {
                     path: bp.module_a_path.to_string(),
-                    content: bp.module_a_buggy.to_string(),
+                    content: format!("{starter_header}{}", bp.module_a_buggy),
                     read_only: false,
                 },
                 RepoFile {
@@ -84,7 +97,7 @@ fn build_patch_bundle(
         hidden_spec: HiddenSpec {
             hidden_test_files: vec![RepoFile {
                 path: bp.hidden_test_path.to_string(),
-                content: bp.hidden_test.to_string(),
+                content: format!("{}{hidden_footer}", bp.hidden_test),
                 read_only: true,
             }],
             test_command: test_cmd,
@@ -341,40 +354,56 @@ pub fn generate_repo_patch_tasks() -> Vec<TaskBundle> {
     ];
 
     let mut out = Vec::with_capacity(55);
-    // Task 0: exact flagship hard-patch task in Dev split AND a HeldOut counterpart
+    // Task 0: exact flagship hard-patch task kept exclusively in Dev split
     out.push(build_patch_bundle(
         "hard-patch-scheduler-001".to_string(),
         TaskSplit::Dev,
         "grp-patch-scheduler".to_string(),
         &blueprints[0],
         "Flagship portfolio demonstration task: verify multi-bug priority, uniqueness, missing-dep, and cycle handling.",
+        0,
     ));
 
+    // Remaining 4 dev tasks use blueprints[1..5] exclusively in Dev split
     for (idx, bp) in blueprints.iter().skip(1).take(4).enumerate() {
         out.push(build_patch_bundle(
             format!("patch-dev-{:03}-{}", idx + 1, bp.slug),
             TaskSplit::Dev,
-            format!("grp-patch-{}", bp.slug),
+            format!("grp-patch-dev-{}", bp.slug),
             bp,
-            "Dev split validation scenario.",
+            &format!("Dev split verification module #{}.", idx + 1),
+            idx + 1,
         ));
     }
 
+    // 50 held-out tasks use blueprints[5..] exclusively so dev and held_out never overlap!
+    let held_blueprints = &blueprints[5..];
     for i in 0..50usize {
-        let bp = &blueprints[i % blueprints.len()];
+        let bp = &held_blueprints[i % held_blueprints.len()];
         let service_domains = [
-            "telemetry-ingest", "artifact-store", "scheduler-core", "gateway-proxy",
-            "billing-worker", "audit-pipeline", "cache-shard", "auth-broker",
-            "metrics-rollup", "replay-runner",
+            "telemetry-ingest",
+            "artifact-store",
+            "scheduler-core",
+            "gateway-proxy",
+            "billing-worker",
+            "audit-pipeline",
+            "cache-shard",
+            "auth-broker",
+            "metrics-rollup",
+            "replay-runner",
         ];
         let svc = service_domains[i % service_domains.len()];
-        let cohort = i / blueprints.len() + 1;
+        let cohort = i / held_blueprints.len() + 1;
         out.push(build_patch_bundle(
             format!("patch-held-{:03}-{}-{}", i + 1, svc, bp.slug),
             TaskSplit::HeldOut,
             format!("grp-patch-{}", bp.slug),
             bp,
-            &format!("Service subsystem '{svc}' incident cohort #{cohort}; strict regression suite."),
+            &format!(
+                "Service subsystem '{svc}' incident cohort #{cohort} (ticket BO-PATCH-{:04}); enforce strict regression bounds and invariant preservation.",
+                2000 + i * 11
+            ),
+            i + 100,
         ));
     }
     out

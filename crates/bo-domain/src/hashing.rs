@@ -37,6 +37,20 @@ pub fn canonicalize_json_value(value: &Value) -> Value {
             Value::Object(out)
         }
         Value::Array(items) => Value::Array(items.iter().map(canonicalize_json_value).collect()),
+        Value::Number(num) => {
+            if num.is_i64() || num.is_u64() {
+                Value::Number(num.clone())
+            } else if let Some(f) = num.as_f64() {
+                if f.is_finite() {
+                    let scaled = (f * 1_000_000_000.0).round() as i128;
+                    Value::String(format!("f9:{scaled}"))
+                } else {
+                    Value::Null
+                }
+            } else {
+                Value::Number(num.clone())
+            }
+        }
         other => other.clone(),
     }
 }
@@ -76,7 +90,10 @@ pub fn merkle_root_hex(leaves: &[String]) -> String {
         }
         layer = next;
     }
-    layer.into_iter().next().unwrap_or_else(|| sha256_str("empty"))
+    layer
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| sha256_str("empty"))
 }
 
 /// HMAC-SHA256 signer used for deterministic local provenance seals and
@@ -117,10 +134,11 @@ impl ReceiptSigner {
     }
 
     pub fn sign_str(&self, payload: &str) -> BoResult<String> {
-        let mut mac = HmacSha256::new_from_slice(&self.secret).map_err(|_| BoError::Validation {
-            field: "hmac_key".to_string(),
-            message: "invalid HMAC key length".to_string(),
-        })?;
+        let mut mac =
+            HmacSha256::new_from_slice(&self.secret).map_err(|_| BoError::Validation {
+                field: "hmac_key".to_string(),
+                message: "invalid HMAC key length".to_string(),
+            })?;
         mac.update(payload.as_bytes());
         Ok(hex::encode(mac.finalize().into_bytes()))
     }
@@ -135,10 +153,11 @@ impl ReceiptSigner {
             field: "signature_hex".to_string(),
             message: format!("invalid hex signature: {e}"),
         })?;
-        let mut mac = HmacSha256::new_from_slice(&self.secret).map_err(|_| BoError::Validation {
-            field: "hmac_key".to_string(),
-            message: "invalid HMAC key length".to_string(),
-        })?;
+        let mut mac =
+            HmacSha256::new_from_slice(&self.secret).map_err(|_| BoError::Validation {
+                field: "hmac_key".to_string(),
+                message: "invalid HMAC key length".to_string(),
+            })?;
         mac.update(payload.as_bytes());
         Ok(mac.verify_slice(&sig_bytes).is_ok())
     }

@@ -3,8 +3,8 @@ use std::fs;
 use std::path::Path;
 
 use bo_domain::{
-    AuthoringDraft, BoError, BoResult, ReceiptSigner, ResourcePolicy, SealedSuiteManifest,
-    SealedTaskRecord, TaskBundle, TaskDomain, TaskHashes, TaskSplit,
+    AuthoringDraft, BoError, BoResult, ReceiptSigner, SealedSuiteManifest, SealedTaskRecord,
+    TaskBundle, TaskDomain, TaskHashes, TaskSplit,
 };
 use chrono::Utc;
 
@@ -168,7 +168,7 @@ impl TaskCatalog {
             split: draft.split,
             grader_revision: draft.grader_revision,
             pass_definition: draft.pass_definition,
-            resource_policy: draft.resource_policy.unwrap_or_else(ResourcePolicy::default),
+            resource_policy: draft.resource_policy.unwrap_or_default(),
             displayed_input: draft.displayed_input,
             hidden_spec: draft.hidden_spec,
             oracle_spec: draft.oracle_spec,
@@ -260,13 +260,13 @@ impl TaskCatalog {
     /// Independently verifies that every task in the catalog matches the signed
     /// `SealedSuiteManifest` and Merkle root.
     pub fn verify_sealed_manifest(&self, signer: &ReceiptSigner) -> BoResult<()> {
-        let manifest = self
-            .sealed_manifest
-            .as_ref()
-            .ok_or_else(|| BoError::VerificationFailed {
-                check: "sealed_manifest_present".to_string(),
-                detail: "suite has not been sealed with sealed_manifest.json".to_string(),
-            })?;
+        let manifest =
+            self.sealed_manifest
+                .as_ref()
+                .ok_or_else(|| BoError::VerificationFailed {
+                    check: "sealed_manifest_present".to_string(),
+                    detail: "suite has not been sealed with sealed_manifest.json".to_string(),
+                })?;
 
         let unsigned_payload = serde_json::json!({
             "schema_version": manifest.schema_version,
@@ -312,12 +312,13 @@ impl TaskCatalog {
         }
 
         for rec in &manifest.tasks {
-            let task = by_id
-                .get(rec.task_id.as_str())
-                .ok_or_else(|| BoError::VerificationFailed {
-                    check: "sealed_task_missing".to_string(),
-                    detail: format!("sealed task '{}' missing from catalog", rec.task_id),
-                })?;
+            let task =
+                by_id
+                    .get(rec.task_id.as_str())
+                    .ok_or_else(|| BoError::VerificationFailed {
+                        check: "sealed_task_missing".to_string(),
+                        detail: format!("sealed task '{}' missing from catalog", rec.task_id),
+                    })?;
             task.validate()?;
             if task.hashes.bundle_hash != rec.bundle_hash
                 || task.hashes.hidden_hash != rec.hidden_hash
@@ -362,7 +363,11 @@ impl TaskCatalog {
     }
 
     /// Filters tasks by split (`"dev"`, `"held_out"`, or `"all"`) and optional domain filter.
-    pub fn filter_tasks(&self, split: &str, domain: Option<TaskDomain>) -> BoResult<Vec<TaskBundle>> {
+    pub fn filter_tasks(
+        &self,
+        split: &str,
+        domain: Option<TaskDomain>,
+    ) -> BoResult<Vec<TaskBundle>> {
         let split_filter = match split {
             "all" => None,
             "dev" => Some(TaskSplit::Dev),
@@ -397,9 +402,7 @@ pub fn atomic_write_json<T: serde::Serialize>(path: &Path, value: &T) -> BoResul
     })?;
     let tmp_name = format!(
         ".{}.tmp.{}",
-        path.file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("file"),
+        path.file_name().and_then(|n| n.to_str()).unwrap_or("file"),
         uuid::Uuid::new_v4()
     );
     let tmp_path = parent.join(tmp_name);

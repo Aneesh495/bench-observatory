@@ -81,10 +81,8 @@ pub fn validate_against_schema(val: &Value, schema: &Value, path: &str, errs: &m
             }
         }
         let props = schema.get("properties").and_then(|v| v.as_object());
-        let disallow_extra = schema
-            .get("additionalProperties")
-            .and_then(|v| v.as_bool())
-            == Some(false);
+        let disallow_extra =
+            schema.get("additionalProperties").and_then(|v| v.as_bool()) == Some(false);
         for (k, child) in obj {
             if let Some(prop_map) = props {
                 if let Some(child_schema) = prop_map.get(k) {
@@ -100,7 +98,10 @@ pub fn validate_against_schema(val: &Value, schema: &Value, path: &str, errs: &m
         if let Some(min_items) = schema.get("minItems").and_then(|v| v.as_u64())
             && (arr.len() as u64) < min_items
         {
-            errs.push(format!("{path}: length {} < minItems {min_items}", arr.len()));
+            errs.push(format!(
+                "{path}: length {} < minItems {min_items}",
+                arr.len()
+            ));
         }
         if let Some(item_schema) = schema.get("items") {
             for (idx, item) in arr.iter().enumerate() {
@@ -133,9 +134,7 @@ pub fn grade_structured_output(
     if let Some(sch) = schema {
         validate_against_schema(&parsed, sch, "$", &mut diagnostics);
     }
-    let schema_valid = diagnostics
-        .iter()
-        .all(|d| d.starts_with("wrapped JSON"));
+    let schema_valid = diagnostics.iter().all(|d| d.starts_with("wrapped JSON"));
 
     let (exact_match, partial_credit) = match expected {
         Some(exp) => {

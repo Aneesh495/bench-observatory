@@ -202,7 +202,12 @@ impl TaskBundle {
         ));
         let bundle_hash = sha256_str(&format!(
             "{}:{}:{}:{}:{}:{}",
-            self.task_id, input_hash, hidden_hash, oracle_hash, grader_hash, self.split.as_str()
+            self.task_id,
+            input_hash,
+            hidden_hash,
+            oracle_hash,
+            grader_hash,
+            self.split.as_str()
         ));
         Ok(TaskHashes {
             input_hash,

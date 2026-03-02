@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use bo_domain::{
-    CampaignSummary, ConfidenceInterval, GradingVerdict, HumanReviewCalibration,
-    PairedComparison, PassAtKEstimate, SubjectSummary, TaskDomain, VerdictStatus,
+    CampaignSummary, ConfidenceInterval, GradingVerdict, HumanReviewCalibration, PairedComparison,
+    PassAtKEstimate, SubjectSummary, TaskDomain, VerdictStatus,
 };
 use rand::Rng;
 use rand::SeedableRng;
@@ -103,8 +103,7 @@ fn chi2_df1_p_value(chi2: f64) -> f64 {
     let t = 1.0 / (1.0 + 0.3275911 * z);
     let poly = t
         * (0.254829592
-            + t * (-0.284496736
-                + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+            + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
     let erfc_val = poly * (-z * z).exp();
     erfc_val.clamp(0.0, 1.0)
 }
@@ -185,7 +184,11 @@ pub fn summarize_campaign(
                 sum_rubric += rubric.overall_preference_score;
                 rubric_count += 1;
             }
-            if let Some(pt) = r.details.get("prompt_tokens").and_then(|s| s.parse::<u64>().ok()) {
+            if let Some(pt) = r
+                .details
+                .get("prompt_tokens")
+                .and_then(|s| s.parse::<u64>().ok())
+            {
                 total_prompt_tokens += pt;
             } else {
                 total_prompt_tokens += r.track_scores.total_tokens / 2;
@@ -197,8 +200,8 @@ pub fn summarize_campaign(
             {
                 total_completion_tokens += ct;
             } else {
-                total_completion_tokens += r.track_scores.total_tokens
-                    - (r.track_scores.total_tokens / 2);
+                total_completion_tokens +=
+                    r.track_scores.total_tokens - (r.track_scores.total_tokens / 2);
             }
             if let Some(c) = r.track_scores.cost_usd {
                 any_cost_known = true;
@@ -359,7 +362,8 @@ pub fn summarize_campaign(
                     }
                     deltas.push((pa as i32 - pb as i32) as f64);
                     if let (Some(ra), Some(rb)) = (&va.rubric_score, &vb.rubric_score) {
-                        rubric_deltas.push(ra.overall_preference_score - rb.overall_preference_score);
+                        rubric_deltas
+                            .push(ra.overall_preference_score - rb.overall_preference_score);
                     }
                 }
             }
@@ -387,9 +391,8 @@ pub fn summarize_campaign(
             } else {
                 rubric_deltas.iter().sum::<f64>() / rubric_deltas.len() as f64
             };
-            let preference_ordering_differs =
-                (rate_delta > 0.0 && mean_rubric_delta < 0.0)
-                    || (rate_delta < 0.0 && mean_rubric_delta > 0.0);
+            let preference_ordering_differs = (rate_delta > 0.0 && mean_rubric_delta < 0.0)
+                || (rate_delta < 0.0 && mean_rubric_delta > 0.0);
 
             paired_comparisons.push(PairedComparison {
                 subject_a: sid_a.clone(),

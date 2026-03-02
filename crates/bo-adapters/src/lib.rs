@@ -13,15 +13,17 @@ pub use runner::execute_subject_on_task;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bo_domain::{
-        BackendKind, ModelSubjectConfig, PricingSchedule, ReceiptSigner, TaskDomain,
-    };
+    use bo_domain::{BackendKind, ModelSubjectConfig, PricingSchedule, ReceiptSigner, TaskDomain};
     use bo_tasks::bootstrap_observatory_suite;
     use std::collections::BTreeMap;
     use std::io::{Read, Write};
     use std::net::TcpListener;
 
-    fn make_subject(id: &str, backend: BackendKind, endpoint: Option<String>) -> ModelSubjectConfig {
+    fn make_subject(
+        id: &str,
+        backend: BackendKind,
+        endpoint: Option<String>,
+    ) -> ModelSubjectConfig {
         ModelSubjectConfig {
             subject_id: id.into(),
             display_name: id.into(),

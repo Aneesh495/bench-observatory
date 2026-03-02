@@ -34,7 +34,12 @@ pub fn run_mutation_analysis(task: &TaskBundle) -> BoResult<MutationReport> {
 
     let mut mutants = Vec::new();
     for path in &target_paths {
-        if let Some(orig) = task.oracle_spec.solution_files.iter().find(|f| &f.path == path) {
+        if let Some(orig) = task
+            .oracle_spec
+            .solution_files
+            .iter()
+            .find(|f| &f.path == path)
+        {
             for (desc, mutated_src) in generate_source_mutants(&orig.content, task.language) {
                 mutants.push((path.clone(), desc, mutated_src));
             }
@@ -68,7 +73,8 @@ pub fn run_mutation_analysis(task: &TaskBundle) -> BoResult<MutationReport> {
             read_only: false,
         })?;
         ws.stage_files(&task.hidden_spec.hidden_test_files)?;
-        let outcome = execute_in_sandbox(&ws, &task.hidden_spec.test_command, &task.resource_policy)?;
+        let outcome =
+            execute_in_sandbox(&ws, &task.hidden_spec.test_command, &task.resource_policy)?;
         if outcome.exit_code == Some(0) && !outcome.timed_out {
             survived += 1;
             notes.push(format!("mutant survived ({desc}) in {path}"));
@@ -177,7 +183,10 @@ pub fn run_cheat_and_adversarial_checks(
             || code_only.contains(".sort");
         if lines <= 4 && !has_control {
             overfitting_suspected = true;
-            flags.push("trivial constant/one-liner implementation suspected of sample overfitting".to_string());
+            flags.push(
+                "trivial constant/one-liner implementation suspected of sample overfitting"
+                    .to_string(),
+            );
         }
     }
 

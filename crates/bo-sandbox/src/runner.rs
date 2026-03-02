@@ -129,12 +129,8 @@ pub fn execute_in_sandbox(
     let (stderr, stderr_truncated) = err_handle.join().unwrap_or_default();
     let exit_code = status.and_then(|s| s.code());
 
-    let error_category = classify_sandbox_error(
-        timed_out,
-        exit_code,
-        &stderr,
-        policy.network_enabled,
-    );
+    let error_category =
+        classify_sandbox_error(timed_out, exit_code, &stderr, policy.network_enabled);
 
     Ok(SandboxOutcome {
         exit_code,

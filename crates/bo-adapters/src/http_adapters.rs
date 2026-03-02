@@ -2,8 +2,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use bo_domain::{
-    BackendKind, BoError, BoResult, ErrorCategory, FinishReason, ModelSubjectConfig,
-    PublicTaskView,
+    BackendKind, BoError, BoResult, ErrorCategory, FinishReason, ModelSubjectConfig, PublicTaskView,
 };
 use serde_json::{Value, json};
 
@@ -22,9 +21,15 @@ pub struct AdapterCallOutput {
 }
 
 fn build_prompt_text(task: &PublicTaskView) -> String {
-    let mut buf = format!("# Task {}\n{}\n\n{}", task.task_id, task.displayed_input.title, task.displayed_input.prompt);
+    let mut buf = format!(
+        "# Task {}\n{}\n\n{}",
+        task.task_id, task.displayed_input.title, task.displayed_input.prompt
+    );
     for doc in &task.displayed_input.source_documents {
-        buf.push_str(&format!("\n\n[Document {} | {}]\n{}", doc.doc_id, doc.published_utc, doc.body));
+        buf.push_str(&format!(
+            "\n\n[Document {} | {}]\n{}",
+            doc.doc_id, doc.published_utc, doc.body
+        ));
     }
     for file in &task.displayed_input.starter_files {
         buf.push_str(&format!("\n\n[File {}]\n{}", file.path, file.content));
@@ -68,7 +73,7 @@ pub fn call_external_backend(
         other => Err(BoError::Adapter {
             adapter: subject.subject_id.clone(),
             category: ErrorCategory::AdapterError,
-            detail: format!("backend {:?} is not an external transport", other),
+            detail: format!("backend {other:?} is not an external transport"),
         }),
     }
 }

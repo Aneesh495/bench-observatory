@@ -1,8 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use bo_domain::{
-    BoResult, LeakageFinding, LeakageReport, TaskBundle, TaskSplit, sha256_str,
-};
+use bo_domain::{BoResult, LeakageFinding, LeakageReport, TaskBundle, TaskSplit, sha256_str};
 use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 
@@ -205,7 +203,10 @@ pub fn audit_suite_leakage(
                     task_id: a.task_id.clone(),
                     other_id: b.task_id.clone(),
                     jaccard_similarity: jac,
-                    detail: format!("cross-split overlap between {:?} and {:?}", a.split, b.split),
+                    detail: format!(
+                        "cross-split overlap between {:?} and {:?}",
+                        a.split, b.split
+                    ),
                 });
             } else if !cross_split && jac >= 0.85 {
                 near_duplicates += 1;

@@ -1,0 +1,20 @@
+[package]
+name = "bo-evidence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bo-adapters = { path = "../bo-adapters" }
+bo-domain = { path = "../bo-domain" }
+bo-grader = { path = "../bo-grader" }
+bo-leakage = { path = "../bo-leakage" }
+bo-sandbox = { path = "../bo-sandbox" }
+bo-stats = { path = "../bo-stats" }
+bo-tasks = { path = "../bo-tasks" }
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tracing.workspace = true
+uuid.workspace = true

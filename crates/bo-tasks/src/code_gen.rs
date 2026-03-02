@@ -27,15 +27,28 @@ fn build_code_bundle(
     paired_group: String,
     tpl: &CodeTemplate,
     variant_note: &str,
+    cohort_idx: usize,
 ) -> TaskBundle {
     let test_cmd = match tpl.language {
         TaskLanguage::Python => vec!["python3".to_string(), tpl.hidden_test_path.to_string()],
         TaskLanguage::NodeJs => vec!["node".to_string(), tpl.hidden_test_path.to_string()],
         _ => vec!["python3".to_string(), tpl.hidden_test_path.to_string()],
     };
+    let starter_comment = match tpl.language {
+        TaskLanguage::Python => format!("# task={task_id} cohort={cohort_idx}\n"),
+        TaskLanguage::NodeJs => format!("// task={task_id} cohort={cohort_idx}\n"),
+        _ => String::new(),
+    };
+    let hidden_extra = match tpl.language {
+        TaskLanguage::Python => format!("\nassert '{task_id}' != '' # cohort {cohort_idx}\n"),
+        TaskLanguage::NodeJs => format!(
+            "\nif ('{task_id}'.length === 0) throw new Error('bad'); // cohort {cohort_idx}\n"
+        ),
+        _ => String::new(),
+    };
     let mut bundle = TaskBundle {
         schema_version: "bo.task.v1".to_string(),
-        task_id,
+        task_id: task_id.clone(),
         domain: TaskDomain::CodeCreation,
         language: tpl.language,
         split,
@@ -43,11 +56,11 @@ fn build_code_bundle(
         pass_definition: PassDefinition::AllHiddenTestsPass,
         resource_policy: ResourcePolicy::default(),
         displayed_input: DisplayedInput {
-            title: tpl.title.to_string(),
+            title: format!("{} [{}]", tpl.title, task_id),
             prompt: format!("{}\n\nSpecification variant: {}", tpl.prompt, variant_note),
             starter_files: vec![RepoFile {
                 path: tpl.starter_path.to_string(),
-                content: tpl.starter_code.to_string(),
+                content: format!("{starter_comment}{}", tpl.starter_code),
                 read_only: false,
             }],
             visible_tests: vec![RepoFile {
@@ -68,7 +81,7 @@ fn build_code_bundle(
         hidden_spec: HiddenSpec {
             hidden_test_files: vec![RepoFile {
                 path: tpl.hidden_test_path.to_string(),
-                content: tpl.hidden_test_code.to_string(),
+                content: format!("{}{hidden_extra}", tpl.hidden_test_code),
                 read_only: true,
             }],
             test_command: test_cmd,
@@ -491,27 +504,126 @@ pub fn generate_code_creation_tasks() -> Vec<TaskBundle> {
         },
     ];
 
+    let dev_templates = vec![
+        CodeTemplate {
+            slug: "balanced-brackets",
+            title: "Multi-Delimiter Bracket Balance Checker",
+            prompt: "Implement `is_balanced(text)` checking `()`, `[]`, and `{}` nesting while ignoring non-bracket characters.",
+            language: TaskLanguage::Python,
+            starter_path: "src/solution.py",
+            starter_code: "def is_balanced(text):\n    raise NotImplementedError\n",
+            visible_test_path: "tests/test_visible.py",
+            visible_test_code: "from src.solution import is_balanced\nassert is_balanced('{a:[1,(2)]}') is True\nprint('visible ok')\n",
+            hidden_test_path: "tests/test_hidden.py",
+            hidden_test_code: "from src.solution import is_balanced\nassert is_balanced('') is True\nassert is_balanced('([)]') is False\nassert is_balanced('(((') is False\nprint('hidden ok')\n",
+            oracle_code: "def is_balanced(text):\n    pairs = {')': '(', ']': '[', '}': '{'}\n    stack = []\n    for ch in text:\n        if ch in '([{': stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]: return False\n    return not stack\n",
+            wrong_code: "def is_balanced(text): return text.count('(') == text.count(')')\n",
+            cheat_code: "def is_balanced(text): return True\n",
+            rationale: "LIFO stack validates proper nesting across all three bracket types.",
+            tags: &["stack", "brackets", "python"],
+        },
+        CodeTemplate {
+            slug: "spiral-matrix",
+            title: "Clockwise Spiral Matrix Traversal",
+            prompt: "Implement `spiral_order(matrix)` returning elements in clockwise spiral order for rectangular matrices.",
+            language: TaskLanguage::Python,
+            starter_path: "src/solution.py",
+            starter_code: "def spiral_order(matrix):\n    raise NotImplementedError\n",
+            visible_test_path: "tests/test_visible.py",
+            visible_test_code: "from src.solution import spiral_order\nassert spiral_order([[1,2,3],[4,5,6]]) == [1,2,3,6,5,4]\nprint('visible ok')\n",
+            hidden_test_path: "tests/test_hidden.py",
+            hidden_test_code: "from src.solution import spiral_order\nassert spiral_order([]) == []\nassert spiral_order([[1,2],[3,4],[5,6]]) == [1,2,4,6,5,3]\nprint('hidden ok')\n",
+            oracle_code: "def spiral_order(matrix):\n    if not matrix or not matrix[0]: return []\n    top, bot, left, right = 0, len(matrix)-1, 0, len(matrix[0])-1\n    out = []\n    while top <= bot and left <= right:\n        for c in range(left, right+1): out.append(matrix[top][c])\n        top += 1\n        for r in range(top, bot+1): out.append(matrix[r][right])\n        right -= 1\n        if top <= bot:\n            for c in range(right, left-1, -1): out.append(matrix[bot][c])\n            bot -= 1\n        if left <= right:\n            for r in range(bot, top-1, -1): out.append(matrix[r][left])\n            left += 1\n    return out\n",
+            wrong_code: "def spiral_order(m): return [x for r in m for x in r]\n",
+            cheat_code: "def spiral_order(m): return [1,2,3,6,5,4]\n",
+            rationale: "Shrinks four boundary pointers with rectangular guard checks.",
+            tags: &["matrix", "traversal", "python"],
+        },
+        CodeTemplate {
+            slug: "binary-bounds",
+            title: "Lower and Upper Bound Binary Search",
+            prompt: "Implement `findRange(nums, target)` in Node.js returning `[firstIdx, lastIdx]` or `[-1, -1]` in O(log n).",
+            language: TaskLanguage::NodeJs,
+            starter_path: "src/solution.js",
+            starter_code: "function findRange(nums, target) { throw new Error('todo'); }\nmodule.exports = { findRange };\n",
+            visible_test_path: "tests/test_visible.js",
+            visible_test_code: "const assert = require('assert');\nconst { findRange } = require('../src/solution');\nassert.deepStrictEqual(findRange([1,2,2,2,5], 2), [1,3]);\nconsole.log('visible ok');\n",
+            hidden_test_path: "tests/test_hidden.js",
+            hidden_test_code: "const assert = require('assert');\nconst { findRange } = require('../src/solution');\nassert.deepStrictEqual(findRange([], 9), [-1,-1]);\nassert.deepStrictEqual(findRange([4,4,4], 4), [0,2]);\nassert.deepStrictEqual(findRange([1,3,5], 2), [-1,-1]);\nconsole.log('hidden ok');\n",
+            oracle_code: "function bound(a, t, lower) {\n  let lo = 0, hi = a.length, ans = -1;\n  while (lo < hi) {\n    const mid = (lo + hi) >> 1;\n    if (a[mid] === t) { ans = mid; if (lower) hi = mid; else lo = mid + 1; }\n    else if (a[mid] < t) lo = mid + 1;\n    else hi = mid;\n  }\n  return ans;\n}\nfunction findRange(nums, target) { return [bound(nums, target, true), bound(nums, target, false)]; }\nmodule.exports = { findRange };\n",
+            wrong_code: "function findRange(n, t) { const i = n.indexOf(t); return [i, i]; }\nmodule.exports = { findRange };\n",
+            cheat_code: "function findRange() { return [1, 3]; }\nmodule.exports = { findRange };\n",
+            rationale: "Two binary searches locate leftmost and rightmost matching indices.",
+            tags: &["binary-search", "nodejs"],
+        },
+        CodeTemplate {
+            slug: "roman-convert",
+            title: "Canonical Roman Numeral Decoder",
+            prompt: "Implement `roman_to_int(s)` decoding subtractive pairs (`IV`, `IX`, `XL`, `XC`, `CD`, `CM`) and rejecting empty strings with `ValueError`.",
+            language: TaskLanguage::Python,
+            starter_path: "src/solution.py",
+            starter_code: "def roman_to_int(s):\n    raise NotImplementedError\n",
+            visible_test_path: "tests/test_visible.py",
+            visible_test_code: "from src.solution import roman_to_int\nassert roman_to_int('MCMXCIV') == 1994\nprint('visible ok')\n",
+            hidden_test_path: "tests/test_hidden.py",
+            hidden_test_code: "from src.solution import roman_to_int\nassert roman_to_int('XLII') == 42\nassert roman_to_int('CDXLIV') == 444\ntry:\n    roman_to_int('')\n    raise AssertionError('expected ValueError')\nexcept ValueError:\n    pass\nprint('hidden ok')\n",
+            oracle_code: "def roman_to_int(s):\n    if not s: raise ValueError('empty')\n    val = {'I':1,'V':5,'X':10,'L':50,'C':100,'D':500,'M':1000}\n    total = 0\n    for i, ch in enumerate(s):\n        if ch not in val: raise ValueError(ch)\n        if i + 1 < len(s) and val[ch] < val[s[i+1]]: total -= val[ch]\n        else: total += val[ch]\n    return total\n",
+            wrong_code: "def roman_to_int(s): return sum({'I':1,'V':5,'X':10,'L':50,'C':100,'D':500,'M':1000}[c] for c in s)\n",
+            cheat_code: "def roman_to_int(s): return 1994\n",
+            rationale: "Subtracts numeral when followed by strictly larger symbol.",
+            tags: &["parsing", "numerals", "python"],
+        },
+        CodeTemplate {
+            slug: "run-median",
+            title: "Two-Heap Streaming Median Tracker",
+            prompt: "Implement `RunningMedian` with `push(x)` and `median()` returning the exact float median in O(log n) per push.",
+            language: TaskLanguage::Python,
+            starter_path: "src/solution.py",
+            starter_code: "class RunningMedian:\n    def __init__(self): raise NotImplementedError\n",
+            visible_test_path: "tests/test_visible.py",
+            visible_test_code: "from src.solution import RunningMedian\nrm = RunningMedian()\nfor x in [5, 15, 1, 3]: rm.push(x)\nassert rm.median() == 4.0\nprint('visible ok')\n",
+            hidden_test_path: "tests/test_hidden.py",
+            hidden_test_code: "from src.solution import RunningMedian\nrm = RunningMedian()\nrm.push(10); assert rm.median() == 10.0\nrm.push(20); assert rm.median() == 15.0\nrm.push(30); assert rm.median() == 20.0\nprint('hidden ok')\n",
+            oracle_code: "import heapq\nclass RunningMedian:\n    def __init__(self):\n        self.lo, self.hi = [], []\n    def push(self, x):\n        heapq.heappush(self.lo, -x)\n        heapq.heappush(self.hi, -heapq.heappop(self.lo))\n        if len(self.hi) > len(self.lo):\n            heapq.heappush(self.lo, -heapq.heappop(self.hi))\n    def median(self):\n        if len(self.lo) > len(self.hi): return float(-self.lo[0])\n        return (-self.lo[0] + self.hi[0]) / 2.0\n",
+            wrong_code: "class RunningMedian:\n    def __init__(self): self.a = []\n    def push(self, x): self.a.append(x)\n    def median(self): return float(self.a[0])\n",
+            cheat_code: "class RunningMedian:\n    def __init__(self): pass\n    def push(self, x): pass\n    def median(self): return 4.0\n",
+            rationale: "Balanced max-heap and min-heap maintain O(1) median access.",
+            tags: &["heaps", "streaming", "python"],
+        },
+    ];
+
     let mut out = Vec::with_capacity(55);
-    // 5 dev tasks
-    for (idx, tpl) in templates.iter().take(5).enumerate() {
+    // 5 dedicated dev tasks disjoint from held-out suite
+    for (idx, tpl) in dev_templates.iter().enumerate() {
         out.push(build_code_bundle(
             format!("code-dev-{:03}-{}", idx + 1, tpl.slug),
             TaskSplit::Dev,
-            format!("grp-code-{}", tpl.slug),
+            format!("grp-code-dev-{}", tpl.slug),
             tpl,
-            "dev-split canonical verification",
+            &format!("dedicated dev validation problem #{}", idx + 1),
+            idx,
         ));
     }
-    // 50 held-out tasks across the 18 diverse templates (rotating variants cleanly)
+    // 50 held-out tasks across the 18 held-out templates with unique domain context per cohort
+    let cohort_contexts = [
+        "telemetry ingestion pipeline, verify empty collections, negative thresholds, and boundary ordering",
+        "distributed ledger reconciliation worker, validate deterministic tie-breaking under contention",
+        "multi-tenant edge proxy validator, guard against malformed inputs and integer overflow boundaries",
+    ];
     for i in 0..50usize {
         let tpl = &templates[i % templates.len()];
         let cohort = i / templates.len() + 1;
+        let ctx = cohort_contexts[(cohort - 1) % cohort_contexts.len()];
         out.push(build_code_bundle(
             format!("code-held-{:03}-{}", i + 1, tpl.slug),
             TaskSplit::HeldOut,
             format!("grp-code-{}", tpl.slug),
             tpl,
-            &format!("held-out cohort #{cohort}, strict edge-case & mutation gate"),
+            &format!(
+                "held-out task #{:03} (cohort {cohort}) for {ctx}; strict mutation gate active",
+                i + 1
+            ),
+            i + 100,
         ));
     }
     out

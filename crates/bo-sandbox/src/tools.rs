@@ -67,7 +67,12 @@ impl<'a> RepoToolExecutor<'a> {
         });
     }
 
-    fn ensure_budget_and_permission(&mut self, tool: ToolKind, name: &str, target: &str) -> BoResult<()> {
+    fn ensure_budget_and_permission(
+        &mut self,
+        tool: ToolKind,
+        name: &str,
+        target: &str,
+    ) -> BoResult<()> {
         if self.steps_used >= self.max_steps {
             self.record_step(tool, target, false, 0, 0, "tool step budget exhausted");
             return Err(BoError::ResourceExhausted {

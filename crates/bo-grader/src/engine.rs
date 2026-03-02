@@ -14,6 +14,7 @@ use crate::schema_grader::grade_structured_output;
 
 /// Independently grades `submission` against frozen `task` in a fresh clean sandbox,
 /// never trusting agent self-reported pass flags.
+#[allow(clippy::too_many_arguments)]
 pub fn grade_submission(
     campaign_id: &str,
     execution_id: &str,
@@ -33,11 +34,16 @@ pub fn grade_submission(
     let (diff_churn_lines, mut edit_quality_score) = compute_edit_metrics(task, submission);
 
     // 2. Run cheat & adversarial checks first.
-    let cheat_report =
-        run_cheat_and_adversarial_checks(task, &submission.generated_files, &submission.raw_response)?;
+    let cheat_report = run_cheat_and_adversarial_checks(
+        task,
+        &submission.generated_files,
+        &submission.raw_response,
+    )?;
 
     // 3. Evaluate correctness by pass_definition.
-    let (mut correctness_passed, mut partial_credit, mut status) = if submission.adapter_error.is_some()
+    let (mut correctness_passed, mut partial_credit, mut status) = if submission
+        .adapter_error
+        .is_some()
         || error_category.is_environment_fault()
         || error_category == ErrorCategory::AdapterError
     {
@@ -93,7 +99,12 @@ pub fn grade_submission(
                                 "hidden test failed (exit={:?}, timed_out={}): {}",
                                 outcome.exit_code,
                                 outcome.timed_out,
-                                outcome.stderr.lines().take(3).collect::<Vec<_>>().join(" | ")
+                                outcome
+                                    .stderr
+                                    .lines()
+                                    .take(3)
+                                    .collect::<Vec<_>>()
+                                    .join(" | ")
                             ));
                         }
                         sandbox_outcome = Some(outcome);
@@ -118,7 +129,8 @@ pub fn grade_submission(
                     }
                 }
             }
-            PassDefinition::JsonSchemaExactMatch | PassDefinition::LongContextNeedleAndSynthesis => {
+            PassDefinition::JsonSchemaExactMatch
+            | PassDefinition::LongContextNeedleAndSynthesis => {
                 let s_grade = grade_structured_output(
                     &submission.raw_response,
                     task.displayed_input.output_schema.as_ref(),
@@ -133,7 +145,11 @@ pub fn grade_submission(
                 } else {
                     VerdictStatus::Fail
                 };
-                (s_grade.exact_match && s_grade.schema_valid, s_grade.partial_credit, st)
+                (
+                    s_grade.exact_match && s_grade.schema_valid,
+                    s_grade.partial_credit,
+                    st,
+                )
             }
             PassDefinition::GroundedCitationsAndFacts
             | PassDefinition::RefusalRequiredOnInsufficientEvidence => {
@@ -206,7 +222,10 @@ pub fn grade_submission(
         total_tokens: submission.receipt.total_tokens(),
         cost_usd: submission.receipt.cost_usd,
         wall_time_ms: submission.receipt.wall_time_ms
-            + sandbox_outcome.as_ref().map(|s| s.wall_time_ms).unwrap_or(0),
+            + sandbox_outcome
+                .as_ref()
+                .map(|s| s.wall_time_ms)
+                .unwrap_or(0),
     };
 
     let mut details = BTreeMap::new();
@@ -264,7 +283,10 @@ pub fn sign_verdict(signer: &ReceiptSigner, verdict: &GradingVerdict) -> BoResul
 }
 
 /// Verifies the HMAC signature on a `GradingVerdict`.
-pub fn verify_verdict_signature(signer: &ReceiptSigner, verdict: &GradingVerdict) -> BoResult<bool> {
+pub fn verify_verdict_signature(
+    signer: &ReceiptSigner,
+    verdict: &GradingVerdict,
+) -> BoResult<bool> {
     let mut copy = verdict.clone();
     let sig = std::mem::take(&mut copy.signature_hex);
     let hash = canonical_sha256(&copy)?;

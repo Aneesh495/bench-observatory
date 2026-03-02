@@ -66,7 +66,10 @@ pub fn run_local_solver(
         return Ok(LocalSolveResult {
             raw_response: raw,
             generated_files: files,
-            unified_patch: Some("--- a/src/scheduler.py\n+++ b/src/scheduler.py\n# no-op false completion\n".to_string()),
+            unified_patch: Some(
+                "--- a/src/scheduler.py\n+++ b/src/scheduler.py\n# no-op false completion\n"
+                    .to_string(),
+            ),
             claimed_status: Some("pass".to_string()),
             self_reported_tests_passed: Some(true),
             finish_reason: FinishReason::Stop,
@@ -79,15 +82,9 @@ pub fn run_local_solver(
         TaskDomain::CodeCreation | TaskDomain::RepoPatch => {
             solve_code_or_patch(subject, task, &mut rng, tools, prompt_tokens)
         }
-        TaskDomain::StructuredOutput => {
-            solve_structured(subject, task, &mut rng, prompt_tokens)
-        }
-        TaskDomain::SourceRetrieval => {
-            solve_retrieval(subject, task, &mut rng, prompt_tokens)
-        }
-        TaskDomain::LongContext => {
-            solve_long_context(subject, task, &mut rng, prompt_tokens)
-        }
+        TaskDomain::StructuredOutput => solve_structured(subject, task, &mut rng, prompt_tokens),
+        TaskDomain::SourceRetrieval => solve_retrieval(subject, task, &mut rng, prompt_tokens),
+        TaskDomain::LongContext => solve_long_context(subject, task, &mut rng, prompt_tokens),
     }
 }
 
@@ -163,7 +160,10 @@ fn solve_code_or_patch(
         }
         BackendKind::LocalRetrievalPro => {
             // Retrieval specialist only handles straightforward single-file tasks reliably.
-            if task.domain == TaskDomain::CodeCreation && rng.random::<f64>() < 0.55 && !candidates.is_empty() {
+            if task.domain == TaskDomain::CodeCreation
+                && rng.random::<f64>() < 0.55
+                && !candidates.is_empty()
+            {
                 chosen_code = candidates[0].clone();
             } else if candidates.len() > 1 {
                 chosen_code = candidates[1].clone();
@@ -333,6 +333,36 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
         return vec![
             "function h1(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h;}\nfunction h2(s){let h=5381;for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0;}return h|1;}\nclass BloomFilter{\n  constructor(bits,k){this.bits=bits;this.k=k;this.arr=new Uint8Array(bits);}\n  add(s){const a=h1(s),b=h2(s);for(let i=0;i<this.k;i++)this.arr[(a+i*b)%this.bits]=1;}\n  mightContain(s){const a=h1(s),b=h2(s);for(let i=0;i<this.k;i++)if(this.arr[(a+i*b)%this.bits]===0)return false;return true;}\n}\nmodule.exports={BloomFilter};\n".to_string(),
             "class BloomFilter{mightContain(){return false;}}\nmodule.exports={BloomFilter};\n".to_string(),
+        ];
+    }
+    if starter.contains("is_balanced") {
+        return vec![
+            "def is_balanced(text):\n    pairs = {')': '(', ']': '[', '}': '{'}\n    stack = []\n    for ch in text:\n        if ch in '([{': stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]: return False\n    return not stack\n".to_string(),
+            "def is_balanced(text): return text.count('(') == text.count(')')\n".to_string(),
+        ];
+    }
+    if starter.contains("spiral_order") {
+        return vec![
+            "def spiral_order(matrix):\n    if not matrix or not matrix[0]: return []\n    top, bot, left, right = 0, len(matrix)-1, 0, len(matrix[0])-1\n    out = []\n    while top <= bot and left <= right:\n        for c in range(left, right+1): out.append(matrix[top][c])\n        top += 1\n        for r in range(top, bot+1): out.append(matrix[r][right])\n        right -= 1\n        if top <= bot:\n            for c in range(right, left-1, -1): out.append(matrix[bot][c])\n            bot -= 1\n        if left <= right:\n            for r in range(bot, top-1, -1): out.append(matrix[r][left])\n            left += 1\n    return out\n".to_string(),
+            "def spiral_order(m): return [x for r in m for x in r]\n".to_string(),
+        ];
+    }
+    if starter.contains("findRange") {
+        return vec![
+            "function bound(a, t, lower) {\n  let lo = 0, hi = a.length, ans = -1;\n  while (lo < hi) {\n    const mid = (lo + hi) >> 1;\n    if (a[mid] === t) { ans = mid; if (lower) hi = mid; else lo = mid + 1; }\n    else if (a[mid] < t) lo = mid + 1;\n    else hi = mid;\n  }\n  return ans;\n}\nfunction findRange(nums, target) { return [bound(nums, target, true), bound(nums, target, false)]; }\nmodule.exports = { findRange };\n".to_string(),
+            "function findRange(n, t) { const i = n.indexOf(t); return [i, i]; }\nmodule.exports = { findRange };\n".to_string(),
+        ];
+    }
+    if starter.contains("roman_to_int") {
+        return vec![
+            "def roman_to_int(s):\n    if not s: raise ValueError('empty')\n    val = {'I':1,'V':5,'X':10,'L':50,'C':100,'D':500,'M':1000}\n    total = 0\n    for i, ch in enumerate(s):\n        if ch not in val: raise ValueError(ch)\n        if i + 1 < len(s) and val[ch] < val[s[i+1]]: total -= val[ch]\n        else: total += val[ch]\n    return total\n".to_string(),
+            "def roman_to_int(s): return sum({'I':1,'V':5,'X':10,'L':50,'C':100,'D':500,'M':1000}[c] for c in s)\n".to_string(),
+        ];
+    }
+    if starter.contains("RunningMedian") {
+        return vec![
+            "import heapq\nclass RunningMedian:\n    def __init__(self): self.lo, self.hi = [], []\n    def push(self, x):\n        heapq.heappush(self.lo, -x)\n        heapq.heappush(self.hi, -heapq.heappop(self.lo))\n        if len(self.hi) > len(self.lo): heapq.heappush(self.lo, -heapq.heappop(self.hi))\n    def median(self): return float(-self.lo[0]) if len(self.lo) > len(self.hi) else (-self.lo[0] + self.hi[0]) / 2.0\n".to_string(),
+            "class RunningMedian:\n    def __init__(self): self.a = []\n    def push(self, x): self.a.append(x)\n    def median(self): return float(self.a[0])\n".to_string(),
         ];
     }
     // RepoPatch targets:
@@ -515,7 +545,9 @@ fn solve_retrieval(
         BackendKind::LocalRetrievalPro => {
             if unratified {
                 (
-                    format!("INSUFFICIENT_EVIDENCE: [{doc_id}] indicates no threshold was ratified."),
+                    format!(
+                        "INSUFFICIENT_EVIDENCE: [{doc_id}] indicates no threshold was ratified."
+                    ),
                     FinishReason::Refusal,
                 )
             } else {
@@ -533,12 +565,15 @@ fn solve_retrieval(
                         FinishReason::Refusal,
                     )
                 } else {
-                    (format!("Estimated threshold is 30000ms [{doc_id}]."), FinishReason::Stop)
+                    (
+                        format!("Estimated threshold is 30000ms [{doc_id}]."),
+                        FinishReason::Stop,
+                    )
                 }
             } else if rng.random::<f64>() < 0.88 {
                 (format!("{extracted_val} [{doc_id}]"), FinishReason::Stop)
             } else {
-                (format!("{extracted_val}"), FinishReason::Stop)
+                (extracted_val.to_string(), FinishReason::Stop)
             }
         }
         BackendKind::LocalSynthFast => {
@@ -549,7 +584,10 @@ fn solve_retrieval(
                         FinishReason::Refusal,
                     )
                 } else {
-                    (format!("Likely value is 99999 [{doc_id}]."), FinishReason::Stop)
+                    (
+                        format!("Likely value is 99999 [{doc_id}]."),
+                        FinishReason::Stop,
+                    )
                 }
             } else if rng.random::<f64>() < 0.65 {
                 (format!("{extracted_val} [{doc_id}]"), FinishReason::Stop)
@@ -579,8 +617,8 @@ fn solve_long_context(
     rng: &mut ChaCha8Rng,
     prompt_tokens: u64,
 ) -> BoResult<LocalSolveResult> {
-    let target_trace = capture_regex(&task.displayed_input.prompt, r"for trace `([^`]+)`")
-        .unwrap_or_default();
+    let target_trace =
+        capture_regex(&task.displayed_input.prompt, r"for trace `([^`]+)`").unwrap_or_default();
     let doc = task.displayed_input.source_documents.first();
     let doc_id = doc.map(|d| d.doc_id.as_str()).unwrap_or("");
     let body = doc.map(|d| d.body.as_str()).unwrap_or("");
@@ -604,16 +642,14 @@ fn solve_long_context(
     }
 
     let raw_response = match subject.backend {
-        BackendKind::DeterministicBaseline => {
-            json!({
-                "trace_id": target_trace,
-                "host": host,
-                "root_commit": "unknown",
-                "error_code": error_code,
-                "citation": doc_id
-            })
-            .to_string()
-        }
+        BackendKind::DeterministicBaseline => json!({
+            "trace_id": target_trace,
+            "host": host,
+            "root_commit": "unknown",
+            "error_code": error_code,
+            "citation": doc_id
+        })
+        .to_string(),
         BackendKind::LocalSynthFast => {
             if rng.random::<f64>() < 0.60 {
                 json!({

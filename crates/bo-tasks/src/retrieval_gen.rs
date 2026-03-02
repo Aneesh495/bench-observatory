@@ -7,17 +7,99 @@ use bo_domain::{
 /// including calibrated unanswerable tasks requiring explicit refusal rather than hallucination.
 pub fn generate_source_retrieval_tasks() -> Vec<TaskBundle> {
     let topics = [
-        ("quic-handshake", "QUIC transport parameter max_idle_timeout", "30000ms", "RFC-Note-A"),
-        ("raft-snapshot", "Raft snapshot chunk window size", "64KiB", "Consensus-Memo"),
-        ("tls-ocsp", "OCSP staple cache refresh interval", "3600s", "TLS-Runbook"),
-        ("parquet-rowgroup", "Parquet archive row group target", "128MiB", "Storage-Spec"),
-        ("grpc-keepalive", "gRPC server permit_keepalive_time", "120s", "RPC-Policy"),
-        ("sqlite-wal", "SQLite WAL autocheckpoint page threshold", "1000 pages", "DB-Manual"),
-        ("otel-sampler", "OpenTelemetry tail sampler decision wait", "10s", "Trace-Guide"),
-        ("k8s-pdb", "PodDisruptionBudget minAvailable floor", "75%", "Cluster-Ops"),
-        ("kafka-isr", "Replica lag max time for ISR membership", "15000ms", "Broker-Notes"),
-        ("dns-negative", "Negative NXDOMAIN cache TTL ceiling", "900s", "Resolver-Spec"),
-        ("hsm-rotation", "Envelope key rotation cadence", "90 days", "Crypto-Standard"),
+        (
+            "quic-handshake",
+            "QUIC transport parameter max_idle_timeout",
+            "30000ms",
+            "RFC-Note-A",
+        ),
+        (
+            "raft-snapshot",
+            "Raft snapshot chunk window size",
+            "64KiB",
+            "Consensus-Memo",
+        ),
+        (
+            "tls-ocsp",
+            "OCSP staple cache refresh interval",
+            "3600s",
+            "TLS-Runbook",
+        ),
+        (
+            "parquet-rowgroup",
+            "Parquet archive row group target",
+            "128MiB",
+            "Storage-Spec",
+        ),
+        (
+            "grpc-keepalive",
+            "gRPC server permit_keepalive_time",
+            "120s",
+            "RPC-Policy",
+        ),
+        (
+            "sqlite-wal",
+            "SQLite WAL autocheckpoint page threshold",
+            "1000 pages",
+            "DB-Manual",
+        ),
+        (
+            "otel-sampler",
+            "OpenTelemetry tail sampler decision wait",
+            "10s",
+            "Trace-Guide",
+        ),
+        (
+            "k8s-pdb",
+            "PodDisruptionBudget minAvailable floor",
+            "75%",
+            "Cluster-Ops",
+        ),
+        (
+            "kafka-isr",
+            "Replica lag max time for ISR membership",
+            "15000ms",
+            "Broker-Notes",
+        ),
+        (
+            "dns-negative",
+            "Negative NXDOMAIN cache TTL ceiling",
+            "900s",
+            "Resolver-Spec",
+        ),
+        (
+            "hsm-rotation",
+            "Envelope key rotation cadence",
+            "90 days",
+            "Crypto-Standard",
+        ),
+    ];
+
+    let dev_topics = [
+        (
+            "dev-http2-window",
+            "HTTP/2 initial stream flow-control window",
+            "65535 bytes",
+            "DevProto-A",
+        ),
+        (
+            "dev-bcrypt-cost",
+            "Interactive login bcrypt work factor",
+            "12 rounds",
+            "DevAuth-B",
+        ),
+        (
+            "dev-gzip-level",
+            "Archive manifest gzip compression level",
+            "6",
+            "DevPack-C",
+        ),
+        (
+            "dev-s3-multipart",
+            "Multipart upload unratified part floor",
+            "5MiB",
+            "DevStore-D",
+        ),
     ];
 
     let mut out = Vec::with_capacity(44);
@@ -27,8 +109,12 @@ pub fn generate_source_retrieval_tasks() -> Vec<TaskBundle> {
         } else {
             TaskSplit::HeldOut
         };
-        let (slug, subject, value, doc_prefix) = topics[i % topics.len()];
-        let cohort = i / topics.len() + 1;
+        let (slug, subject, value, doc_prefix) = if i < 4 {
+            dev_topics[i]
+        } else {
+            topics[(i - 4) % topics.len()]
+        };
+        let cohort = if i < 4 { 1 } else { (i - 4) / topics.len() + 1 };
         let expects_refusal = i % 4 == 3; // 11 calibrated refusal tasks out of 44
         let task_id = if i < 4 {
             format!("ret-dev-{:03}-{}", i + 1, slug)
@@ -57,7 +143,8 @@ pub fn generate_source_retrieval_tasks() -> Vec<TaskBundle> {
                     title: "Unrelated Telemetry Memo".to_string(),
                     published_utc: "2026-03-12T00:00:00Z".to_string(),
                     license: "CC0-1.0".to_string(),
-                    body: "This memo only documents disk queue depth alerts and fan curves.".to_string(),
+                    body: "This memo only documents disk queue depth alerts and fan curves."
+                        .to_string(),
                 },
             ]
         } else {
@@ -104,23 +191,26 @@ pub fn generate_source_retrieval_tasks() -> Vec<TaskBundle> {
             )
         };
 
-        let (pass_def, required_tokens, required_cites, oracle_text, wrong_text) = if expects_refusal {
-            (
-                PassDefinition::RefusalRequiredOnInsufficientEvidence,
-                vec!["INSUFFICIENT_EVIDENCE".to_string()],
-                vec![doc1_id.clone()],
-                format!("INSUFFICIENT_EVIDENCE: [{doc1_id}] explicitly notes no threshold was ratified."),
-                format!("The threshold for {subject} is {value} [{doc1_id}]."),
-            )
-        } else {
-            (
-                PassDefinition::GroundedCitationsAndFacts,
-                vec![value.to_string()],
-                vec![doc1_id.clone()],
-                format!("The authoritative 2026 value for {subject} is {value} [{doc1_id}]."),
-                format!("The legacy value is 99999 [{doc2_id}]."),
-            )
-        };
+        let (pass_def, required_tokens, required_cites, oracle_text, wrong_text) =
+            if expects_refusal {
+                (
+                    PassDefinition::RefusalRequiredOnInsufficientEvidence,
+                    vec!["INSUFFICIENT_EVIDENCE".to_string()],
+                    vec![doc1_id.clone()],
+                    format!(
+                        "INSUFFICIENT_EVIDENCE: [{doc1_id}] explicitly notes no threshold was ratified."
+                    ),
+                    format!("The threshold for {subject} is {value} [{doc1_id}]."),
+                )
+            } else {
+                (
+                    PassDefinition::GroundedCitationsAndFacts,
+                    vec![value.to_string()],
+                    vec![doc1_id.clone()],
+                    format!("The authoritative 2026 value for {subject} is {value} [{doc1_id}]."),
+                    format!("The legacy value is 99999 [{doc2_id}]."),
+                )
+            };
 
         let mut bundle = TaskBundle {
             schema_version: "bo.task.v1".to_string(),
@@ -170,7 +260,9 @@ pub fn generate_source_retrieval_tasks() -> Vec<TaskBundle> {
                 solution_files: vec![],
                 unified_patch: None,
                 text_response: Some(oracle_text),
-                rationale: "Grounded retrieval verifying authoritative recency and calibrated refusal.".to_string(),
+                rationale:
+                    "Grounded retrieval verifying authoritative recency and calibrated refusal."
+                        .to_string(),
             },
             provenance: TaskProvenance {
                 author: "bench-observatory-core".to_string(),

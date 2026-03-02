@@ -152,7 +152,11 @@ pub fn build_oci_spec(command: &[String], policy: &ResourcePolicy) -> BoResult<O
                 destination: "/proc".to_string(),
                 mount_type: "proc".to_string(),
                 source: "proc".to_string(),
-                options: vec!["nosuid".to_string(), "noexec".to_string(), "nodev".to_string()],
+                options: vec![
+                    "nosuid".to_string(),
+                    "noexec".to_string(),
+                    "nodev".to_string(),
+                ],
             },
             OciMount {
                 destination: "/workspace".to_string(),
