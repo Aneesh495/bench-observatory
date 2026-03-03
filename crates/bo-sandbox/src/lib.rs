@@ -1,20 +1,28 @@
+pub mod diff_engine;
 pub mod fixtures;
 pub mod oci;
 pub mod runner;
+pub mod static_guard;
 pub mod tools;
 pub mod workspace;
 
+pub use diff_engine::{
+    DiffHunk, DiffLine, DiffMetrics, FilePatch, apply_file_patches, parse_unified_diff,
+    render_line_diff,
+};
 pub use fixtures::{
     SandboxSecurityAudit, SandboxSecurityProbeResult, run_inert_security_probes, run_isolated_files,
 };
 pub use oci::{OciRuntimeConfig, build_oci_spec, validate_oci_spec};
 pub use runner::execute_in_sandbox;
+pub use static_guard::{StaticSecurityFinding, StaticSecurityReport, scan_candidate_security};
 pub use tools::RepoToolExecutor;
 pub use workspace::SandboxWorkspace;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bo_domain::{RepoFile, TaskLanguage};
 
     #[test]
     fn inert_security_probes_all_pass() {
@@ -23,5 +31,33 @@ mod tests {
             assert!(check.passed, "probe failed: {check:?}");
         }
         assert!(audit.all_passed);
+    }
+
+    #[test]
+    fn unified_diff_parse_apply_and_render_roundtrip() {
+        let base = vec![RepoFile {
+            path: "src/app.py".into(),
+            content: "def add(a, b):\n    return a - b\n".into(),
+            read_only: false,
+        }];
+        let after = "def add(a, b):\n    return a + b\n";
+        let diff = render_line_diff("src/app.py", &base[0].content, after);
+        let parsed = parse_unified_diff(&diff).unwrap();
+        let (patched, metrics) = apply_file_patches(&base, &parsed).unwrap();
+        assert_eq!(patched[0].content, after);
+        assert_eq!(metrics.lines_added, 1);
+        assert_eq!(metrics.lines_removed, 1);
+    }
+
+    #[test]
+    fn static_security_scanner_flags_disallowed_network_imports() {
+        let files = vec![RepoFile {
+            path: "src/sol.py".into(),
+            content: "import socket\ns = socket.socket()\n".into(),
+            read_only: false,
+        }];
+        let rep = scan_candidate_security(&files, TaskLanguage::Python);
+        assert!(!rep.safe);
+        assert_eq!(rep.findings[0].rule_id, "PY_NET_SOCKET");
     }
 }
