@@ -1,14 +1,18 @@
+pub mod complexity;
 pub mod engine;
 pub mod mutation;
 pub mod retrieval_grader;
 pub mod rubric;
 pub mod schema_grader;
+pub mod snapshot;
 
+pub use complexity::{CodeComplexityReport, analyze_code_complexity};
 pub use engine::{grade_submission, sign_verdict, verify_verdict_signature};
 pub use mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
 pub use retrieval_grader::{contains_refusal_signal, grade_retrieval_response};
 pub use rubric::{compute_human_calibration, score_rubric};
 pub use schema_grader::{extract_json_payload, grade_structured_output, validate_against_schema};
+pub use snapshot::{SnapshotGradeOutcome, SnapshotPolicy, grade_snapshot_output};
 
 #[cfg(test)]
 mod tests {

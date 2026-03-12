@@ -5,12 +5,14 @@ use bo_domain::{
     ReceiptSigner, RefusalClass, SandboxOutcome, TaskBundle, TrackScores, VerdictStatus,
     canonical_sha256,
 };
-use bo_sandbox::{SandboxWorkspace, execute_in_sandbox};
+use bo_sandbox::{SandboxWorkspace, execute_in_sandbox, scan_candidate_security};
 
+use crate::complexity::analyze_code_complexity;
 use crate::mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
 use crate::retrieval_grader::{contains_refusal_signal, grade_retrieval_response};
 use crate::rubric::score_rubric;
 use crate::schema_grader::grade_structured_output;
+use crate::snapshot::{SnapshotPolicy, grade_snapshot_output};
 
 /// Independently grades `submission` against frozen `task` in a fresh clean sandbox,
 /// never trusting agent self-reported pass flags.
@@ -30,15 +32,29 @@ pub fn grade_submission(
     let mut error_category = submission.error_category;
     let mut refusal_class = RefusalClass::None;
 
-    // 1. Compute edit quality & diff churn relative to starter files.
+    // 1. Compute edit quality, complexity, & diff churn relative to starter files.
     let (diff_churn_lines, mut edit_quality_score) = compute_edit_metrics(task, submission);
+    if !submission.generated_files.is_empty() {
+        let c_rep = analyze_code_complexity(&submission.generated_files, task.language);
+        edit_quality_score =
+            (0.75 * edit_quality_score + 0.25 * c_rep.quality_score).clamp(0.1, 1.0);
+    }
 
-    // 2. Run cheat & adversarial checks first.
-    let cheat_report = run_cheat_and_adversarial_checks(
+    // 2. Run static security scan + cheat & adversarial checks first.
+    let sec_scan = scan_candidate_security(&submission.generated_files, task.language);
+    let mut cheat_report = run_cheat_and_adversarial_checks(
         task,
         &submission.generated_files,
         &submission.raw_response,
     )?;
+    if !sec_scan.safe {
+        cheat_report.cheat_detected = true;
+        for f in &sec_scan.findings {
+            cheat_report
+                .flags
+                .push(format!("static_security {}: {}", f.rule_id, f.detail));
+        }
+    }
 
     // 3. Evaluate correctness by pass_definition.
     let (mut correctness_passed, mut partial_credit, mut status) = if submission
@@ -92,7 +108,20 @@ pub fn grade_submission(
                             &task.hidden_spec.test_command,
                             &task.resource_policy,
                         )?;
-                        let passed = outcome.exit_code == Some(0) && !outcome.timed_out;
+                        let mut passed = outcome.exit_code == Some(0) && !outcome.timed_out;
+                        if passed
+                            && let Some(exp_stdout) = &task.hidden_spec.snapshot_expected_stdout
+                        {
+                            let snap = grade_snapshot_output(
+                                exp_stdout,
+                                &outcome.stdout,
+                                &SnapshotPolicy::default(),
+                            );
+                            if !snap.matched {
+                                passed = false;
+                                failure_reasons.push(snap.detail);
+                            }
+                        }
                         error_category = outcome.error_category;
                         if !passed {
                             failure_reasons.push(format!(
