@@ -1,5 +1,9 @@
+pub mod alpha_ast;
 pub mod detector;
 
+pub use alpha_ast::{
+    CommonSolutionMatch, alpha_normalize_code, check_common_solution_similarity,
+};
 pub use detector::{
     ContaminationCorpusEntry, ShingleFingerprint, audit_suite_leakage,
     compute_shingles_and_minhash, jaccard_similarity, normalize_tokens, solution_similarity,
@@ -100,5 +104,14 @@ mod tests {
         assert!(!report.passed);
         assert!(report.exact_duplicates >= 1);
         assert_eq!(report.cutoff_violations, 1);
+    }
+
+    #[test]
+    fn alpha_normalized_similarity_catches_renamed_solutions() {
+        let orig = "def solve(items, limit):\n    total = 0\n    for x in items:\n        if x <= limit:\n            total += x\n    return total\n";
+        let renamed = "def compute(arr, cap):\n    acc = 0\n    for val in arr:\n        if val <= cap:\n            acc += val\n    return acc\n";
+        let matches = check_common_solution_similarity(renamed, &[("ref-1", orig)], 0.80);
+        assert!(matches[0].alpha_structural_jaccard > 0.90);
+        assert!(matches[0].flagged_memorized);
     }
 }

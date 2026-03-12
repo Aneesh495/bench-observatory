@@ -1,8 +1,12 @@
+pub mod agent_loop;
+pub mod cache;
 pub mod http_adapters;
 pub mod local_solver;
 pub mod receipt;
 pub mod runner;
 
+pub use agent_loop::{TracebackDiagnostic, parse_test_diagnostic};
+pub use cache::{CachedSampleEntry, SamplingCache, SamplingCacheKey, cache_path_for};
 pub use http_adapters::{AdapterCallOutput, call_external_backend};
 pub use receipt::{
     ReceiptParams, build_signed_receipt, estimate_tokens, sign_sampling_receipt,
@@ -96,5 +100,16 @@ mod tests {
         assert_eq!(exec.submission.receipt.prompt_tokens, 42);
         assert_eq!(exec.submission.receipt.completion_tokens, 7);
         handle.join().unwrap();
+    }
+
+    #[test]
+    fn cache_key_separates_model_versions_and_seeds() {
+        let mut s1 = make_subject("m", BackendKind::LocalSynthFast, None);
+        let k1 = SamplingCacheKey::build(&s1, "abc", 101).unwrap();
+        let k2 = SamplingCacheKey::build(&s1, "abc", 202).unwrap();
+        s1.model_version = "v2".into();
+        let k3 = SamplingCacheKey::build(&s1, "abc", 101).unwrap();
+        assert_ne!(k1.digest(), k2.digest());
+        assert_ne!(k1.digest(), k3.digest());
     }
 }
