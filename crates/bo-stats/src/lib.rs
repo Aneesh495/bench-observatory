@@ -4,7 +4,9 @@ pub mod pareto;
 pub mod stats;
 
 pub use calibration::{CalibrationBin, SubjectCalibrationSummary, compute_calibration_report};
-pub use irt::{IrtDiagnosticReport, SubjectAbilityEstimate, TaskItemParameters, fit_irt_diagnostics};
+pub use irt::{
+    IrtDiagnosticReport, SubjectAbilityEstimate, TaskItemParameters, fit_irt_diagnostics,
+};
 pub use pareto::{ParetoPoint, ParetoReport, analyze_pareto_frontier};
 pub use stats::{bootstrap_mean_ci, summarize_campaign, unbiased_pass_at_k, wilson_ci_95};
 
@@ -49,7 +51,11 @@ mod tests {
             seed: 1,
             grader_revision: "v1".into(),
             task_bundle_hash: "h".into(),
-            status: if pass { VerdictStatus::Pass } else { VerdictStatus::Fail },
+            status: if pass {
+                VerdictStatus::Pass
+            } else {
+                VerdictStatus::Fail
+            },
             error_category: ErrorCategory::None,
             refusal_class: RefusalClass::None,
             false_completion_detected: false,

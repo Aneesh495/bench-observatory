@@ -20,10 +20,7 @@ pub struct StaticSecurityReport {
 
 /// Scans candidate files for disallowed network calls, subprocess execution,
 /// dynamic code evaluation, or host credential probing.
-pub fn scan_candidate_security(
-    files: &[RepoFile],
-    language: TaskLanguage,
-) -> StaticSecurityReport {
+pub fn scan_candidate_security(files: &[RepoFile], language: TaskLanguage) -> StaticSecurityReport {
     let mut findings = Vec::new();
     let rules: &[(&str, &str, &str)] = match language {
         TaskLanguage::Python => &[

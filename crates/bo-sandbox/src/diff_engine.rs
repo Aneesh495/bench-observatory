@@ -46,17 +46,17 @@ pub fn parse_unified_diff(patch_text: &str) -> BoResult<Vec<FilePatch>> {
 
     while i < lines.len() {
         let line = lines[i];
-        if line.starts_with("--- ") {
-            let old_raw = line[4..].trim();
+        if let Some(old_stripped) = line.strip_prefix("--- ") {
+            let old_raw = old_stripped.trim();
             let old_path = strip_diff_prefix(old_raw);
             i += 1;
-            if i >= lines.len() || !lines[i].starts_with("+++ ") {
+            let Some(new_stripped) = lines.get(i).and_then(|l| l.strip_prefix("+++ ")) else {
                 return Err(BoError::Validation {
                     field: "unified_diff".to_string(),
                     message: format!("expected '+++' header after '--- {old_raw}'"),
                 });
-            }
-            let new_raw = lines[i][4..].trim();
+            };
+            let new_raw = new_stripped.trim();
             let new_path = strip_diff_prefix(new_raw).ok_or_else(|| BoError::Validation {
                 field: "unified_diff".to_string(),
                 message: "missing destination path in '+++' header".to_string(),
@@ -65,7 +65,10 @@ pub fn parse_unified_diff(patch_text: &str) -> BoResult<Vec<FilePatch>> {
             i += 1;
 
             let mut hunks = Vec::new();
-            while i < lines.len() && !lines[i].starts_with("--- ") && !lines[i].starts_with("diff --git ") {
+            while i < lines.len()
+                && !lines[i].starts_with("--- ")
+                && !lines[i].starts_with("diff --git ")
+            {
                 if lines[i].starts_with("@@ ") {
                     let (old_start, old_count, new_start, new_count) = parse_hunk_header(lines[i])?;
                     i += 1;
@@ -207,8 +210,8 @@ pub fn apply_file_patches(
                 })
                 .collect();
 
-            let anchor_hint = ((hunk.old_start.saturating_sub(1)) as isize + line_offset)
-                .max(0) as usize;
+            let anchor_hint =
+                ((hunk.old_start.saturating_sub(1)) as isize + line_offset).max(0) as usize;
             let pos = find_hunk_anchor(&lines, &expected_ctx, anchor_hint).ok_or_else(|| {
                 BoError::Validation {
                     field: "diff_hunk".to_string(),
@@ -267,7 +270,9 @@ fn find_hunk_anchor(lines: &[String], expected: &[&str], hint: usize) -> Option<
     let clamped_hint = hint.min(max_pos);
     // Search outwards from `clamped_hint` up to +/- 32 lines.
     for delta in 0..=32usize {
-        if clamped_hint + delta <= max_pos && slice_matches(&lines[clamped_hint + delta..], expected) {
+        if clamped_hint + delta <= max_pos
+            && slice_matches(&lines[clamped_hint + delta..], expected)
+        {
             return Some(clamped_hint + delta);
         }
         if delta > 0

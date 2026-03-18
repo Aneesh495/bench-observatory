@@ -13,8 +13,10 @@ use bo_domain::{
     TaskDomain, TypedErrorEnvelope, VerificationReport,
 };
 use bo_evidence::{
-    default_acceptance_config, read_jsonl, rejudge_campaign, replay_single_verdict, run_campaign,
-    run_hard_patch_demonstration, run_semantic_negative_controls, verify_evidence_bundle,
+    CampaignDiffReport, DiagnosticsBundle, build_diagnostics_bundle, default_acceptance_config,
+    diff_campaigns, export_verdicts_csv, read_jsonl, rejudge_campaign, replay_single_verdict,
+    run_campaign, run_hard_patch_demonstration, run_semantic_negative_controls,
+    verify_evidence_bundle,
 };
 use bo_leakage::audit_suite_leakage;
 use bo_sandbox::run_inert_security_probes;
@@ -86,7 +88,12 @@ pub fn build_router(state: ObservatoryState) -> Router {
         .route("/api/campaigns", get(list_campaigns))
         .route("/api/campaigns/run", post(run_campaign_handler))
         .route("/api/campaigns/demo", post(run_demo_handler))
+        .route("/api/campaigns/diff", get(diff_campaigns_handler))
         .route("/api/campaigns/{id}/bundle", get(get_campaign_bundle))
+        .route(
+            "/api/campaigns/{id}/diagnostics",
+            get(get_diagnostics_handler),
+        )
         .route("/api/campaigns/{id}/verdicts", get(get_campaign_verdicts))
         .route("/api/campaigns/{id}/verify", post(verify_campaign_handler))
         .route(
@@ -96,6 +103,7 @@ pub fn build_router(state: ObservatoryState) -> Router {
         .route("/api/campaigns/{id}/rejudge", post(rejudge_handler))
         .route("/api/campaigns/{id}/replay", post(replay_handler))
         .route("/api/campaigns/{id}/export", get(export_campaign_handler))
+        .route("/api/campaigns/{id}/export.csv", get(export_csv_handler))
         .with_state(state.clone())
         .layer(CorsLayer::permissive());
 
@@ -608,4 +616,56 @@ fn read_json_file<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, BoEr
         context: format!("decode {}", path.display()),
         source,
     })
+}
+
+async fn get_diagnostics_handler(
+    State(state): State<ObservatoryState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<DiagnosticsBundle>, ApiError> {
+    let dir = resolve_bundle_dir(&state.evidence_root, &id)?;
+    let diag = tokio::task::spawn_blocking(move || build_diagnostics_bundle(&dir))
+        .await
+        .map_err(|e| BoError::Validation {
+            field: "join".to_string(),
+            message: e.to_string(),
+        })??;
+    Ok(Json(diag))
+}
+
+#[derive(Deserialize)]
+struct DiffQuery {
+    baseline: String,
+    candidate: String,
+}
+
+async fn diff_campaigns_handler(
+    State(state): State<ObservatoryState>,
+    Query(q): Query<DiffQuery>,
+) -> Result<Json<CampaignDiffReport>, ApiError> {
+    let base_dir = resolve_bundle_dir(&state.evidence_root, &q.baseline)?;
+    let cand_dir = resolve_bundle_dir(&state.evidence_root, &q.candidate)?;
+    let rep = tokio::task::spawn_blocking(move || diff_campaigns(&base_dir, &cand_dir))
+        .await
+        .map_err(|e| BoError::Validation {
+            field: "join".to_string(),
+            message: e.to_string(),
+        })??;
+    Ok(Json(rep))
+}
+
+async fn export_csv_handler(
+    State(state): State<ObservatoryState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    let dir = resolve_bundle_dir(&state.evidence_root, &id)?;
+    let csv = tokio::task::spawn_blocking(move || export_verdicts_csv(&dir))
+        .await
+        .map_err(|e| BoError::Validation {
+            field: "join".to_string(),
+            message: e.to_string(),
+        })??;
+    Ok((
+        [(axum::http::header::CONTENT_TYPE, "text/csv; charset=utf-8")],
+        csv,
+    ))
 }

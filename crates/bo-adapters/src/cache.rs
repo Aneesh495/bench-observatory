@@ -83,7 +83,12 @@ impl SamplingCache {
         self.entries.get(&key.digest())
     }
 
-    pub fn insert(&mut self, key: &SamplingCacheKey, raw_response: String, receipt: SamplingReceipt) -> BoResult<()> {
+    pub fn insert(
+        &mut self,
+        key: &SamplingCacheKey,
+        raw_response: String,
+        receipt: SamplingReceipt,
+    ) -> BoResult<()> {
         let digest = key.digest();
         self.entries.insert(
             digest.clone(),

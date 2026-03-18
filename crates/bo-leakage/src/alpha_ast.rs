@@ -5,11 +5,59 @@ use serde::{Deserialize, Serialize};
 use crate::detector::{compute_shingles_and_minhash, jaccard_similarity};
 
 const KEYWORDS: &[&str] = &[
-    "def", "return", "if", "elif", "else", "for", "while", "in", "not", "and", "or", "is",
-    "import", "from", "as", "class", "try", "except", "raise", "pass", "break", "continue",
-    "true", "false", "none", "null", "undefined", "function", "const", "let", "var", "new",
-    "switch", "case", "default", "throw", "catch", "module", "exports", "require", "fn", "pub",
-    "struct", "impl", "match", "use", "len", "range", "sorted", "min", "max", "sum", "map",
+    "def",
+    "return",
+    "if",
+    "elif",
+    "else",
+    "for",
+    "while",
+    "in",
+    "not",
+    "and",
+    "or",
+    "is",
+    "import",
+    "from",
+    "as",
+    "class",
+    "try",
+    "except",
+    "raise",
+    "pass",
+    "break",
+    "continue",
+    "true",
+    "false",
+    "none",
+    "null",
+    "undefined",
+    "function",
+    "const",
+    "let",
+    "var",
+    "new",
+    "switch",
+    "case",
+    "default",
+    "throw",
+    "catch",
+    "module",
+    "exports",
+    "require",
+    "fn",
+    "pub",
+    "struct",
+    "impl",
+    "match",
+    "use",
+    "len",
+    "range",
+    "sorted",
+    "min",
+    "max",
+    "sum",
+    "map",
 ];
 
 /// Alpha-normalizes identifier tokens (`foo`, `bar` -> `v0`, `v1`) while preserving
@@ -20,9 +68,7 @@ pub fn alpha_normalize_code(source: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
 
-    let flush = |tok: &mut String,
-                 out: &mut Vec<String>,
-                 id_map: &mut BTreeMap<String, String>| {
+    let flush = |tok: &mut String, out: &mut Vec<String>, id_map: &mut BTreeMap<String, String>| {
         if tok.is_empty() {
             return;
         }
@@ -90,6 +136,9 @@ pub fn check_common_solution_similarity(
             flagged_memorized: surf_j >= threshold || alpha_j >= threshold,
         });
     }
-    matches.sort_by(|a, b| b.alpha_structural_jaccard.total_cmp(&a.alpha_structural_jaccard));
+    matches.sort_by(|a, b| {
+        b.alpha_structural_jaccard
+            .total_cmp(&a.alpha_structural_jaccard)
+    });
     matches
 }

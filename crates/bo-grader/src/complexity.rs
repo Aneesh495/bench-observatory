@@ -32,9 +32,9 @@ pub fn analyze_code_complexity(files: &[RepoFile], language: TaskLanguage) -> Co
 
     let branch_keywords: &[&str] = match language {
         TaskLanguage::Python => &["if ", "elif ", "for ", "while ", "except ", " and ", " or "],
-        TaskLanguage::NodeJs | TaskLanguage::Rust => {
-            &["if ", "else if ", "for ", "while ", "switch ", "match ", " && ", " || ", "? "]
-        }
+        TaskLanguage::NodeJs | TaskLanguage::Rust => &[
+            "if ", "else if ", "for ", "while ", "switch ", "match ", " && ", " || ", "? ",
+        ],
         TaskLanguage::Bash => &["if ", "elif ", "for ", "while ", "case ", " && ", " || "],
         _ => &["if "],
     };

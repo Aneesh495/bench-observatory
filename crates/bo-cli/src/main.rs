@@ -7,8 +7,9 @@ use bo_domain::{
     parse_campaign_config_json,
 };
 use bo_evidence::{
-    default_acceptance_config, rejudge_campaign, replay_single_verdict, run_campaign,
-    run_hard_patch_demonstration, run_semantic_negative_controls, verify_evidence_bundle,
+    build_diagnostics_bundle, default_acceptance_config, diff_campaigns, export_verdicts_csv,
+    rejudge_campaign, replay_single_verdict, run_campaign, run_hard_patch_demonstration,
+    run_semantic_negative_controls, verify_evidence_bundle,
 };
 use bo_leakage::audit_suite_leakage;
 use bo_sandbox::run_inert_security_probes;
@@ -126,6 +127,27 @@ enum Commands {
         bundle: PathBuf,
         #[arg(long)]
         out: PathBuf,
+        #[arg(long, default_value = "json")]
+        format: String,
+    },
+    /// Compare two campaign bundles task-by-task for fixes, regressions, and flakiness
+    Diff {
+        #[arg(long)]
+        baseline: PathBuf,
+        #[arg(long)]
+        candidate: PathBuf,
+    },
+    /// Compute IRT difficulty/discrimination, Pareto frontier, and calibration diagnostics
+    Diagnostics {
+        #[arg(long)]
+        bundle: PathBuf,
+    },
+    /// Ingest rights-cleared tasks from a JSONL file into a suite directory
+    Ingest {
+        #[arg(long)]
+        suite: PathBuf,
+        #[arg(long)]
+        jsonl: PathBuf,
     },
     /// Start the Observatory HTTP API and Web UI server
     Serve {
@@ -384,29 +406,71 @@ async fn dispatch(cli: Cli) -> BoResult<()> {
                 });
             }
         }
-        Commands::Export { bundle, out } => {
-            let summary: bo_domain::CampaignSummary = serde_json::from_str(
-                &fs::read_to_string(bundle.join("summary.json")).map_err(|source| BoError::Io {
-                    context: "read summary.json".to_string(),
+        Commands::Export {
+            bundle,
+            out,
+            format,
+        } => {
+            if format == "csv" {
+                let csv = export_verdicts_csv(&bundle)?;
+                fs::write(&out, csv).map_err(|source| BoError::Io {
+                    context: format!("write {}", out.display()),
                     source,
-                })?,
-            )
-            .map_err(|source| BoError::Serialization {
-                context: "decode summary.json".to_string(),
+                })?;
+                println!("Exported CSV verdicts to {}", out.display());
+            } else {
+                let summary: bo_domain::CampaignSummary = serde_json::from_str(
+                    &fs::read_to_string(bundle.join("summary.json")).map_err(|source| {
+                        BoError::Io {
+                            context: "read summary.json".to_string(),
+                            source,
+                        }
+                    })?,
+                )
+                .map_err(|source| BoError::Serialization {
+                    context: "decode summary.json".to_string(),
+                    source,
+                })?;
+                let payload = serde_json::json!({
+                    "exported_utc": chrono::Utc::now().to_rfc3339(),
+                    "authorship": "Bench Observatory (Aneesh Krishna)",
+                    "license": "MIT",
+                    "restrictions": [
+                        "Held-out prompts and hidden tests remain sealed.",
+                        "Scores reflect executed configurations only."
+                    ],
+                    "summary": summary,
+                });
+                atomic_write_json(&out, &payload)?;
+                println!("Exported comparison report to {}", out.display());
+            }
+        }
+        Commands::Diff {
+            baseline,
+            candidate,
+        } => {
+            let report = diff_campaigns(&baseline, &candidate)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).unwrap_or_default()
+            );
+        }
+        Commands::Diagnostics { bundle } => {
+            let diag = build_diagnostics_bundle(&bundle)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&diag).unwrap_or_default()
+            );
+        }
+        Commands::Ingest { suite, jsonl } => {
+            let mut catalog = TaskCatalog::load_from_dir(&suite)?;
+            let content = fs::read_to_string(&jsonl).map_err(|source| BoError::Io {
+                context: format!("read {}", jsonl.display()),
                 source,
             })?;
-            let payload = serde_json::json!({
-                "exported_utc": chrono::Utc::now().to_rfc3339(),
-                "authorship": "Bench Observatory (Aneesh Krishna)",
-                "license": "MIT",
-                "restrictions": [
-                    "Held-out prompts and hidden tests remain sealed.",
-                    "Scores reflect executed configurations only."
-                ],
-                "summary": summary,
-            });
-            atomic_write_json(&out, &payload)?;
-            println!("Exported comparison report to {}", out.display());
+            let count = catalog.ingest_jsonl(&content)?;
+            catalog.save_to_dir(&suite)?;
+            println!("Ingested {count} tasks into {}", suite.display());
         }
         Commands::Serve {
             suite,

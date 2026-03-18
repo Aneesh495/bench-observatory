@@ -45,7 +45,11 @@ pub fn compute_calibration_report(verdicts: &[GradingVerdict]) -> Vec<SubjectCal
         let mut false_completions = 0usize;
 
         for r in &rows {
-            let y = if r.status == VerdictStatus::Pass { 1.0 } else { 0.0 };
+            let y = if r.status == VerdictStatus::Pass {
+                1.0
+            } else {
+                0.0
+            };
             let conf = r
                 .rubric_score
                 .as_ref()

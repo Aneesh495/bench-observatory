@@ -1,9 +1,7 @@
 pub mod alpha_ast;
 pub mod detector;
 
-pub use alpha_ast::{
-    CommonSolutionMatch, alpha_normalize_code, check_common_solution_similarity,
-};
+pub use alpha_ast::{CommonSolutionMatch, alpha_normalize_code, check_common_solution_similarity};
 pub use detector::{
     ContaminationCorpusEntry, ShingleFingerprint, audit_suite_leakage,
     compute_shingles_and_minhash, jaccard_similarity, normalize_tokens, solution_similarity,

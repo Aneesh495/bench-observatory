@@ -21,10 +21,11 @@ pub struct DiagnosticsBundle {
 /// Computes combined IRT, Pareto cost-latency frontier, and calibration diagnostics
 /// for an existing campaign bundle directory.
 pub fn build_diagnostics_bundle(bundle_dir: &Path) -> BoResult<DiagnosticsBundle> {
-    let sum_raw = fs::read_to_string(bundle_dir.join("summary.json")).map_err(|source| BoError::Io {
-        context: "read summary.json".to_string(),
-        source,
-    })?;
+    let sum_raw =
+        fs::read_to_string(bundle_dir.join("summary.json")).map_err(|source| BoError::Io {
+            context: "read summary.json".to_string(),
+            source,
+        })?;
     let summary: CampaignSummary =
         serde_json::from_str(&sum_raw).map_err(|source| BoError::Serialization {
             context: "decode summary.json".to_string(),
