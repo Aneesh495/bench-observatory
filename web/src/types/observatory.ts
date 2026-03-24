@@ -355,3 +355,97 @@ export interface HardPatchDemoResult {
   independent_rerun_verdicts: GradingVerdict[];
   verification: VerificationReport;
 }
+
+export interface SubjectAbilityEstimate {
+  subject_id: string;
+  theta: number;
+  raw_accuracy: number;
+  items_answered: number;
+}
+
+export interface TaskItemParameters {
+  task_id: string;
+  difficulty_b: number;
+  discrimination_a: number;
+  mean_pass_rate: number;
+  point_biserial: number;
+  degenerate_item: boolean;
+}
+
+export interface IrtDiagnosticReport {
+  subjects: SubjectAbilityEstimate[];
+  items: TaskItemParameters[];
+  log_likelihood: number;
+  iterations_run: number;
+  non_discriminating_items: number;
+}
+
+export interface ParetoPoint {
+  subject_id: string;
+  pass_at_1: number;
+  total_cost_usd: number;
+  mean_wall_time_ms: number;
+  tokens_per_resolved_task: number | null;
+  cost_per_resolved_task_usd: number | null;
+  cost_pareto_optimal: boolean;
+  latency_pareto_optimal: boolean;
+}
+
+export interface ParetoReport {
+  points: ParetoPoint[];
+  cost_frontier_ids: string[];
+  latency_frontier_ids: string[];
+}
+
+export interface CalibrationBin {
+  bin_index: number;
+  lower: number;
+  upper: number;
+  count: number;
+  mean_confidence: number;
+  empirical_accuracy: number;
+}
+
+export interface SubjectCalibrationSummary {
+  subject_id: string;
+  ece: number;
+  brier_score: number;
+  refusal_precision: number;
+  refusal_recall: number;
+  refusal_f1: number;
+  false_completion_rate: number;
+  bins: CalibrationBin[];
+}
+
+export interface DiagnosticsBundle {
+  campaign_id: string;
+  irt: IrtDiagnosticReport;
+  pareto: ParetoReport;
+  calibration: SubjectCalibrationSummary[];
+}
+
+export interface VerdictDiffEntry {
+  task_id: string;
+  domain: TaskDomain;
+  subject_id: string;
+  seed: number;
+  outcome: "fixed" | "regressed" | "persistent_pass" | "persistent_fail";
+  baseline_status: VerdictStatus;
+  candidate_status: VerdictStatus;
+  token_delta: number;
+  wall_ms_delta: number;
+}
+
+export interface CampaignDiffReport {
+  baseline_dir: string;
+  candidate_dir: string;
+  compared_executions: number;
+  fixed_count: number;
+  regressed_count: number;
+  persistent_pass_count: number;
+  persistent_fail_count: number;
+  flaky_task_ids: string[];
+  mean_token_delta: number;
+  mean_wall_ms_delta: number;
+  entries: VerdictDiffEntry[];
+}

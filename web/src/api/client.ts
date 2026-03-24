@@ -1,7 +1,9 @@
 import type {
   CampaignBundlePayload,
+  CampaignDiffReport,
   CampaignListItem,
   CampaignSummary,
+  DiagnosticsBundle,
   GradingVerdict,
   HardPatchDemoResult,
   HealthResponse,
@@ -149,5 +151,15 @@ export const observatoryApi = {
   exportCampaign: (id: string) =>
     requestJson<Record<string, unknown>>(
       `/api/campaigns/${encodeURIComponent(id)}/export`
+    ),
+
+  getDiagnostics: (id: string) =>
+    requestJson<DiagnosticsBundle>(
+      `/api/campaigns/${encodeURIComponent(id)}/diagnostics`
+    ),
+
+  diffCampaigns: (baseline: string, candidate: string) =>
+    requestJson<CampaignDiffReport>(
+      `/api/campaigns/diff?baseline=${encodeURIComponent(baseline)}&candidate=${encodeURIComponent(candidate)}`
     ),
 };
