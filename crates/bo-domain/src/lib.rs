@@ -1,3 +1,4 @@
+pub mod audit_log;
 pub mod config;
 pub mod error;
 pub mod evidence;
@@ -6,6 +7,7 @@ pub mod grading;
 pub mod hashing;
 pub mod task;
 
+pub use audit_log::{AuditChain, AuditChainEntry};
 pub use config::{
     BackendKind, CampaignConfig, ConfigVersion, ModelSubjectConfig, PricingSchedule,
     ResourcePolicy, StorageBudget, parse_campaign_config_json,
@@ -170,5 +172,17 @@ mod tests {
 
         bundle.hidden_spec.test_command.push("--tamper".into());
         assert_eq!(bundle.validate().unwrap_err().code(), "E_SEALED_IMMUTABLE");
+    }
+
+    #[test]
+    fn audit_chain_detects_tampering_at_any_link() {
+        let signer = ReceiptSigner::offline_reproducible_default();
+        let mut chain = AuditChain::new();
+        chain.append("suite_seal", "cli", "obs-v1", "sealed 242 tasks", &signer).unwrap();
+        chain.append("campaign_run", "cli", "camp-1", "finished 660 runs", &signer).unwrap();
+        chain.verify(&signer).unwrap();
+
+        chain.entries[0].detail = "tampered".into();
+        assert!(chain.verify(&signer).is_err());
     }
 }
