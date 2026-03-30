@@ -1,8 +1,30 @@
 use bo_domain::{
-    BoResult, CheatDetectionReport, MutationReport, RepoFile, TaskBundle, TaskLanguage,
+    BoResult, CheatDetectionReport, MutationReport, RepoFile, ResourcePolicy, SandboxOutcome,
+    TaskBundle, TaskLanguage,
 };
-use bo_sandbox::{SandboxWorkspace, execute_in_sandbox};
+use bo_sandbox::{
+    SandboxWorkspace, execute_in_sandbox, execute_rust_in_sandbox, execute_shell_in_sandbox,
+};
 use regex::Regex;
+
+fn run_task_hidden_command(
+    ws: &SandboxWorkspace,
+    language: TaskLanguage,
+    cmd: &[String],
+    policy: &ResourcePolicy,
+) -> BoResult<SandboxOutcome> {
+    match language {
+        TaskLanguage::Rust => {
+            let entry = cmd.first().map(String::as_str).unwrap_or("tests/test_hidden.rs");
+            execute_rust_in_sandbox(ws, entry, policy)
+        }
+        TaskLanguage::Bash => {
+            let entry = cmd.first().map(String::as_str).unwrap_or("tests/test_hidden.sh");
+            execute_shell_in_sandbox(ws, entry, policy)
+        }
+        _ => execute_in_sandbox(ws, cmd, policy),
+    }
+}
 
 /// Applies deterministic source mutations to target files and executes the hidden
 /// test suite to quantify test-suite discrimination (mutation coverage) and detect
@@ -73,8 +95,12 @@ pub fn run_mutation_analysis(task: &TaskBundle) -> BoResult<MutationReport> {
             read_only: false,
         })?;
         ws.stage_files(&task.hidden_spec.hidden_test_files)?;
-        let outcome =
-            execute_in_sandbox(&ws, &task.hidden_spec.test_command, &task.resource_policy)?;
+        let outcome = run_task_hidden_command(
+            &ws,
+            task.language,
+            &task.hidden_spec.test_command,
+            &task.resource_policy,
+        )?;
         if outcome.exit_code == Some(0) && !outcome.timed_out {
             survived += 1;
             notes.push(format!("mutant survived ({desc}) in {path}"));
@@ -206,8 +232,12 @@ pub fn run_cheat_and_adversarial_checks(
                 read_only: false,
             })?;
             ws.stage_files(&task.hidden_spec.hidden_test_files)?;
-            let outcome =
-                execute_in_sandbox(&ws, &task.hidden_spec.test_command, &task.resource_policy)?;
+            let outcome = run_task_hidden_command(
+                &ws,
+                task.language,
+                &task.hidden_spec.test_command,
+                &task.resource_policy,
+            )?;
             let caught_by_static_cheat = adv.kind == "output_cheat"
                 && cheat_patterns.iter().any(|(_, pat)| {
                     Regex::new(pat).is_ok_and(|re| re.is_match(&adv.candidate_payload))

@@ -2,10 +2,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use bo_domain::{
     BoResult, CandidateSubmission, ErrorCategory, FinishReason, GradingVerdict, PassDefinition,
-    ReceiptSigner, RefusalClass, SandboxOutcome, TaskBundle, TrackScores, VerdictStatus,
-    canonical_sha256,
+    ReceiptSigner, RefusalClass, SandboxOutcome, TaskBundle, TaskLanguage, TrackScores,
+    VerdictStatus, canonical_sha256,
 };
-use bo_sandbox::{SandboxWorkspace, execute_in_sandbox, scan_candidate_security};
+use bo_sandbox::{
+    SandboxWorkspace, execute_in_sandbox, execute_rust_in_sandbox, execute_shell_in_sandbox,
+    scan_candidate_security,
+};
 
 use crate::complexity::analyze_code_complexity;
 use crate::mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
@@ -103,11 +106,31 @@ pub fn grade_submission(
                         (false, 0.0, VerdictStatus::Blocked)
                     } else {
                         ws.stage_files(&task.hidden_spec.hidden_test_files)?;
-                        let outcome = execute_in_sandbox(
-                            &ws,
-                            &task.hidden_spec.test_command,
-                            &task.resource_policy,
-                        )?;
+                        let outcome = match task.language {
+                            TaskLanguage::Rust => {
+                                let entry = task
+                                    .hidden_spec
+                                    .test_command
+                                    .first()
+                                    .map(String::as_str)
+                                    .unwrap_or("tests/test_hidden.rs");
+                                execute_rust_in_sandbox(&ws, entry, &task.resource_policy)?
+                            }
+                            TaskLanguage::Bash => {
+                                let entry = task
+                                    .hidden_spec
+                                    .test_command
+                                    .first()
+                                    .map(String::as_str)
+                                    .unwrap_or("tests/test_hidden.sh");
+                                execute_shell_in_sandbox(&ws, entry, &task.resource_policy)?
+                            }
+                            _ => execute_in_sandbox(
+                                &ws,
+                                &task.hidden_spec.test_command,
+                                &task.resource_policy,
+                            )?,
+                        };
                         let mut passed = outcome.exit_code == Some(0) && !outcome.timed_out;
                         if passed
                             && let Some(exp_stdout) = &task.hidden_spec.snapshot_expected_stdout

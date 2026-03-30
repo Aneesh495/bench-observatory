@@ -7,6 +7,7 @@ use bo_domain::{
 };
 
 use crate::runner::execute_in_sandbox;
+use crate::rust_bash_runner::{execute_rust_in_sandbox, execute_shell_in_sandbox};
 use crate::workspace::SandboxWorkspace;
 
 /// Repository-scoped tool executor for coding-agent subjects.
@@ -220,13 +221,23 @@ impl<'a> RepoToolExecutor<'a> {
                 id: self.task.task_id.clone(),
             });
         };
-        let cmd = match self.task.language {
-            TaskLanguage::Python => vec!["python3".to_string(), vis.path.clone()],
-            TaskLanguage::NodeJs => vec!["node".to_string(), vis.path.clone()],
-            _ => vec!["python3".to_string(), vis.path.clone()],
-        };
         let t0 = Instant::now();
-        let outcome = execute_in_sandbox(self.workspace, &cmd, &self.task.resource_policy)?;
+        let outcome = match self.task.language {
+            TaskLanguage::Rust => {
+                execute_rust_in_sandbox(self.workspace, &vis.path, &self.task.resource_policy)?
+            }
+            TaskLanguage::Bash => {
+                execute_shell_in_sandbox(self.workspace, &vis.path, &self.task.resource_policy)?
+            }
+            _ => {
+                let cmd = match self.task.language {
+                    TaskLanguage::Python => vec!["python3".to_string(), vis.path.clone()],
+                    TaskLanguage::NodeJs => vec!["node".to_string(), vis.path.clone()],
+                    _ => vec!["python3".to_string(), vis.path.clone()],
+                };
+                execute_in_sandbox(self.workspace, &cmd, &self.task.resource_policy)?
+            }
+        };
         self.record_step(
             ToolKind::RunVisibleTests,
             &vis.path,
