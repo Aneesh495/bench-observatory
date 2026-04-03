@@ -1,22 +1,26 @@
 pub mod catalog;
 pub mod code_gen;
+pub mod importers;
 pub mod long_context_gen;
 pub mod patch_gen;
 pub mod retrieval_gen;
+pub mod rust_bash_gen;
 pub mod structured_gen;
 
 use bo_domain::{BoResult, ReceiptSigner, SealedSuiteManifest};
 pub use catalog::{TaskCatalog, atomic_write_json};
+pub use importers::{ExternalTaskRow, convert_external_row};
 
-/// Builds the full rights-cleared Bench Observatory suite containing 242 tasks
-/// (22 dev + 220 held_out) across all 5 capability domains and seals it
+/// Builds the full rights-cleared Bench Observatory suite containing 266 tasks
+/// (24 dev + 242 held_out) across all 5 capability domains and 4 runtimes, and seals it
 /// cryptographically prior to running any benchmark evaluations.
 pub fn bootstrap_observatory_suite(
     suite_id: impl Into<String>,
     signer: &ReceiptSigner,
 ) -> BoResult<(TaskCatalog, SealedSuiteManifest)> {
-    let mut tasks = Vec::with_capacity(242);
+    let mut tasks = Vec::with_capacity(266);
     tasks.extend(code_gen::generate_code_creation_tasks());
+    tasks.extend(rust_bash_gen::generate_rust_and_bash_tasks());
     tasks.extend(patch_gen::generate_repo_patch_tasks());
     tasks.extend(structured_gen::generate_structured_output_tasks());
     tasks.extend(retrieval_gen::generate_source_retrieval_tasks());
@@ -36,9 +40,9 @@ mod tests {
     fn bootstrap_produces_over_200_held_out_tasks_and_valid_seal() {
         let signer = ReceiptSigner::offline_reproducible_default();
         let (catalog, manifest) = bootstrap_observatory_suite("observatory-v1", &signer).unwrap();
-        assert_eq!(catalog.tasks.len(), 242);
-        assert_eq!(manifest.held_out_tasks, 220);
-        assert_eq!(manifest.dev_tasks, 22);
+        assert_eq!(catalog.tasks.len(), 266);
+        assert_eq!(manifest.held_out_tasks, 242);
+        assert_eq!(manifest.dev_tasks, 24);
         assert!(manifest.held_out_tasks >= 200);
 
         let patch_held = catalog

@@ -365,6 +365,55 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
             "class RunningMedian:\n    def __init__(self): self.a = []\n    def push(self, x): self.a.append(x)\n    def median(self): return float(self.a[0])\n".to_string(),
         ];
     }
+    // Rust and POSIX shell targets:
+    if starter.contains("RingBuf") {
+        return vec![
+            "pub struct RingBuf<T> { cap: usize, data: std::collections::VecDeque<T> }\nimpl<T: Clone> RingBuf<T> {\n    pub fn new(cap: usize) -> Self { Self { cap, data: std::collections::VecDeque::new() } }\n    pub fn push(&mut self, v: T) {\n        if self.cap == 0 { return; }\n        if self.data.len() == self.cap { self.data.pop_front(); }\n        self.data.push_back(v);\n    }\n    pub fn to_vec(&self) -> Vec<T> { self.data.iter().cloned().collect() }\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
+    if starter.contains("encode_u64") {
+        return vec![
+            "pub fn encode_u64(mut v: u64) -> Vec<u8> {\n    let mut out = Vec::new();\n    loop { let mut b = (v & 0x7f) as u8; v >>= 7; if v != 0 { b |= 0x80; } out.push(b); if v == 0 { break; } }\n    out\n}\npub fn decode_u64(bytes: &[u8]) -> Result<(u64, usize), &'static str> {\n    let (mut val, mut shift) = (0u64, 0u32);\n    for (idx, &b) in bytes.iter().enumerate() {\n        if shift >= 64 { return Err(\"overflow\"); }\n        val |= ((b & 0x7f) as u64) << shift;\n        if (b & 0x80) == 0 { return Ok((val, idx + 1)); }\n        shift += 7;\n    }\n    Err(\"truncated\")\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
+    if starter.contains("fnv1a_64") {
+        return vec![
+            "pub fn fnv1a_64(bytes: &[u8]) -> u64 {\n    let mut h: u64 = 0xcbf29ce484222325;\n    for &b in bytes { h ^= b as u64; h = h.wrapping_mul(0x100000001b3); }\n    h\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
+    if starter.contains("compress_rle") {
+        return vec![
+            "pub fn compress_rle(input: &[u8]) -> Vec<u8> {\n    let mut out = Vec::new(); let mut i = 0;\n    while i < input.len() {\n        let b = input[i]; let mut run = 1usize;\n        while i + run < input.len() && input[i + run] == b && run < 255 { run += 1; }\n        out.push(run as u8); out.push(b); i += run;\n    }\n    out\n}\npub fn decompress_rle(enc: &[u8]) -> Result<Vec<u8>, &'static str> {\n    if enc.len() % 2 != 0 { return Err(\"odd\"); }\n    let mut out = Vec::new();\n    for pair in enc.chunks_exact(2) { if pair[0] == 0 { return Err(\"zero\"); } for _ in 0..pair[0] { out.push(pair[1]); } }\n    Ok(out)\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
+    if starter.contains("count_codepoints") {
+        return vec![
+            "pub fn count_codepoints(bytes: &[u8]) -> Result<(usize, usize), usize> {\n    match std::str::from_utf8(bytes) {\n        Ok(s) => Ok((s.chars().count(), s.chars().filter(|c| c.is_ascii()).count())),\n        Err(e) => Err(e.valid_up_to()),\n    }\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
+    if starter.contains("count_errors()") {
+        return vec![
+            "#!/bin/sh\ncount_errors() {\n  grep -c 'status=500' \"$1\" || true\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
+    if starter.contains("sum_metric()") {
+        return vec![
+            "#!/bin/sh\nsum_metric() {\n  awk -v k=\"$2\" 'BEGIN{s=0} $1==k {s+=$2} END{print s}' \"$1\"\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
+    if starter.contains("unique_sorted()") {
+        return vec![
+            "#!/bin/sh\nunique_sorted() {\n  LC_ALL=C grep -v '^$' \"$1\" | LC_ALL=C sort -u\n}\n".to_string(),
+            starter.to_string(),
+        ];
+    }
     // RepoPatch targets:
     if starter.contains("schedule_jobs") {
         return vec![
