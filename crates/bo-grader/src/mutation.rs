@@ -15,11 +15,17 @@ fn run_task_hidden_command(
 ) -> BoResult<SandboxOutcome> {
     match language {
         TaskLanguage::Rust => {
-            let entry = cmd.first().map(String::as_str).unwrap_or("tests/test_hidden.rs");
+            let entry = cmd
+                .first()
+                .map(String::as_str)
+                .unwrap_or("tests/test_hidden.rs");
             execute_rust_in_sandbox(ws, entry, policy)
         }
         TaskLanguage::Bash => {
-            let entry = cmd.first().map(String::as_str).unwrap_or("tests/test_hidden.sh");
+            let entry = cmd
+                .first()
+                .map(String::as_str)
+                .unwrap_or("tests/test_hidden.sh");
             execute_shell_in_sandbox(ws, entry, policy)
         }
         _ => execute_in_sandbox(ws, cmd, policy),

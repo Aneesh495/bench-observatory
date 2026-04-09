@@ -1,3 +1,4 @@
+pub mod ast_symbols;
 pub mod complexity;
 pub mod engine;
 pub mod mutation;
@@ -6,6 +7,9 @@ pub mod rubric;
 pub mod schema_grader;
 pub mod snapshot;
 
+pub use ast_symbols::{
+    ExtractedSymbol, SymbolContractReport, extract_symbols, verify_symbol_contract,
+};
 pub use complexity::{CodeComplexityReport, analyze_code_complexity};
 pub use engine::{grade_submission, sign_verdict, verify_verdict_signature};
 pub use mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
