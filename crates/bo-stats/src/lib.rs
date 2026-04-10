@@ -2,6 +2,7 @@ pub mod calibration;
 pub mod irt;
 pub mod pareto;
 pub mod stats;
+pub mod stratified;
 
 pub use calibration::{CalibrationBin, SubjectCalibrationSummary, compute_calibration_report};
 pub use irt::{
@@ -9,6 +10,10 @@ pub use irt::{
 };
 pub use pareto::{ParetoPoint, ParetoReport, analyze_pareto_frontier};
 pub use stats::{bootstrap_mean_ci, summarize_campaign, unbiased_pass_at_k, wilson_ci_95};
+pub use stratified::{
+    ClusteredDeltaResult, VarianceDecomposition, cluster_bootstrap_comparison,
+    decompose_subject_variance,
+};
 
 #[cfg(test)]
 mod tests {
