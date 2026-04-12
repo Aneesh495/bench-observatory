@@ -410,7 +410,8 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
     }
     if starter.contains("unique_sorted()") {
         return vec![
-            "#!/bin/sh\nunique_sorted() {\n  LC_ALL=C grep -v '^$' \"$1\" | LC_ALL=C sort -u\n}\n".to_string(),
+            "#!/bin/sh\nunique_sorted() {\n  LC_ALL=C grep -v '^$' \"$1\" | LC_ALL=C sort -u\n}\n"
+                .to_string(),
             starter.to_string(),
         ];
     }
