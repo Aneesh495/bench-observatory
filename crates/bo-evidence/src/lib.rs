@@ -1,6 +1,7 @@
 pub mod campaign;
 pub mod demo;
 pub mod diff;
+pub mod html_report;
 pub mod neg_controls;
 pub mod reporter;
 pub mod verifier;
@@ -11,6 +12,7 @@ pub use campaign::{
 };
 pub use demo::run_hard_patch_demonstration;
 pub use diff::{CampaignDiffReport, DiffOutcome, VerdictDiffEntry, diff_campaigns};
+pub use html_report::{export_bundle_html_report, render_standalone_html_report};
 pub use neg_controls::run_semantic_negative_controls;
 pub use reporter::{DiagnosticsBundle, build_diagnostics_bundle, export_verdicts_csv};
 pub use verifier::verify_evidence_bundle;
