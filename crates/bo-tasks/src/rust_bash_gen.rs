@@ -112,10 +112,7 @@ fn build_multilang_bundle(
             paired_group_id: Some(format!("grp-ml-{}", tpl.slug)),
             restrictions: vec![],
         },
-        tags: vec![
-            tpl.language.as_str().to_string(),
-            tpl.slug.to_string(),
-        ],
+        tags: vec![tpl.language.as_str().to_string(), tpl.slug.to_string()],
         hashes: TaskHashes {
             input_hash: String::new(),
             hidden_hash: String::new(),

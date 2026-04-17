@@ -42,25 +42,25 @@ pub fn convert_external_row(row: ExternalTaskRow) -> BoResult<TaskBundle> {
         }],
         _ => vec![],
     };
-    let (hidden_test_files, test_command) = match (row.hidden_test_path.clone(), row.hidden_test_code)
-    {
-        (Some(p), Some(c)) => {
-            let cmd = match row.language {
-                TaskLanguage::Python => vec!["python3".to_string(), p.clone()],
-                TaskLanguage::NodeJs => vec!["node".to_string(), p.clone()],
-                _ => vec![p.clone()],
-            };
-            (
-                vec![RepoFile {
-                    path: p,
-                    content: c,
-                    read_only: true,
-                }],
-                cmd,
-            )
-        }
-        _ => (vec![], vec![]),
-    };
+    let (hidden_test_files, test_command) =
+        match (row.hidden_test_path.clone(), row.hidden_test_code) {
+            (Some(p), Some(c)) => {
+                let cmd = match row.language {
+                    TaskLanguage::Python => vec!["python3".to_string(), p.clone()],
+                    TaskLanguage::NodeJs => vec!["node".to_string(), p.clone()],
+                    _ => vec![p.clone()],
+                };
+                (
+                    vec![RepoFile {
+                        path: p,
+                        content: c,
+                        read_only: true,
+                    }],
+                    cmd,
+                )
+            }
+            _ => (vec![], vec![]),
+        };
     let solution_files = match (row.starter_path, row.oracle_code) {
         (Some(p), Some(c)) => vec![RepoFile {
             path: p,

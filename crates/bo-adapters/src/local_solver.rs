@@ -477,6 +477,9 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
             starter.to_string(),
         ];
     }
+    if let Some(extra) = crate::local_solver_ext::synthesize_extra_patch_candidates(starter) {
+        return extra;
+    }
     vec![starter.to_string()]
 }
 

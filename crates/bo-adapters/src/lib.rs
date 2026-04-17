@@ -2,6 +2,7 @@ pub mod agent_loop;
 pub mod cache;
 pub mod http_adapters;
 pub mod local_solver;
+pub mod local_solver_ext;
 pub mod receipt;
 pub mod runner;
 pub mod tokenizer;
