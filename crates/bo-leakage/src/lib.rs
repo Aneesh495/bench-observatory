@@ -1,11 +1,13 @@
 pub mod alpha_ast;
 pub mod detector;
+pub mod lsh_index;
 
 pub use alpha_ast::{CommonSolutionMatch, alpha_normalize_code, check_common_solution_similarity};
 pub use detector::{
     ContaminationCorpusEntry, ShingleFingerprint, audit_suite_leakage,
     compute_shingles_and_minhash, jaccard_similarity, normalize_tokens, solution_similarity,
 };
+pub use lsh_index::{LshCandidatePair, LshLeakageIndex};
 
 #[cfg(test)]
 mod tests {
@@ -111,5 +113,29 @@ mod tests {
         let matches = check_common_solution_similarity(renamed, &[("ref-1", orig)], 0.80);
         assert!(matches[0].alpha_structural_jaccard > 0.90);
         assert!(matches[0].flagged_memorized);
+    }
+
+    #[test]
+    fn lsh_index_detects_identical_and_near_duplicate_pairs() {
+        let a = sample_task(
+            "t1",
+            TaskSplit::Dev,
+            "parse csv line with doubled quote escaping and commas",
+        );
+        let b = sample_task(
+            "t2",
+            TaskSplit::HeldOut,
+            "parse csv line with doubled quote escaping and commas",
+        );
+        let c = sample_task(
+            "t3",
+            TaskSplit::HeldOut,
+            "compute dijkstra shortest path with lexicographic tie break",
+        );
+        let idx = LshLeakageIndex::build(&[a, b, c]).unwrap();
+        let pairs = idx.find_similar_pairs(0.70);
+        assert_eq!(pairs.len(), 1);
+        assert_eq!(pairs[0].task_a, "t1");
+        assert_eq!(pairs[0].task_b, "t2");
     }
 }
