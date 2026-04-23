@@ -4,6 +4,7 @@ pub mod engine;
 pub mod mutation;
 pub mod retrieval_grader;
 pub mod rubric;
+pub mod rubric_panel;
 pub mod schema_grader;
 pub mod snapshot;
 
@@ -15,6 +16,7 @@ pub use engine::{grade_submission, sign_verdict, verify_verdict_signature};
 pub use mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
 pub use retrieval_grader::{contains_refusal_signal, grade_retrieval_response};
 pub use rubric::{compute_human_calibration, score_rubric};
+pub use rubric_panel::{MultiJudgePanelAgreement, compute_multi_judge_agreement};
 pub use schema_grader::{extract_json_payload, grade_structured_output, validate_against_schema};
 pub use snapshot::{SnapshotGradeOutcome, SnapshotPolicy, grade_snapshot_output};
 
@@ -124,5 +126,14 @@ mod tests {
         assert_eq!(cal.pairs_evaluated, 12);
         assert!(cal.pairwise_agreement_rate > 0.85);
         assert!(cal.cohens_kappa > 0.70);
+    }
+
+    #[test]
+    fn multi_judge_panel_computes_fleiss_kappa_and_tau() {
+        let ratings = vec![vec![2, 2, 2], vec![0, 0, 1], vec![1, 1, 1], vec![2, 1, 2]];
+        let rep = compute_multi_judge_agreement(&ratings, 3);
+        assert_eq!(rep.items_count, 4);
+        assert_eq!(rep.judges_count, 3);
+        assert!(rep.fleiss_kappa > 0.4);
     }
 }
