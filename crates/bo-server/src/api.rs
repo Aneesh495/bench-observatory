@@ -14,9 +14,9 @@ use bo_domain::{
 };
 use bo_evidence::{
     CampaignDiffReport, DiagnosticsBundle, build_diagnostics_bundle, default_acceptance_config,
-    diff_campaigns, export_verdicts_csv, read_jsonl, rejudge_campaign, replay_single_verdict,
-    run_campaign, run_hard_patch_demonstration, run_semantic_negative_controls,
-    verify_evidence_bundle,
+    diff_campaigns, export_bundle_html_report, export_verdicts_csv, read_jsonl, rejudge_campaign,
+    render_standalone_html_report, replay_single_verdict, run_campaign,
+    run_hard_patch_demonstration, run_semantic_negative_controls, verify_evidence_bundle,
 };
 use bo_leakage::audit_suite_leakage;
 use bo_sandbox::run_inert_security_probes;
@@ -79,6 +79,7 @@ impl IntoResponse for ApiError {
 pub fn build_router(state: ObservatoryState) -> Router {
     let api = Router::new()
         .route("/api/health", get(health))
+        .route("/api/metrics", get(prometheus_metrics_handler))
         .route("/api/suite", get(get_suite_overview))
         .route("/api/suite/tasks/{task_id}", get(get_task_detail))
         .route("/api/suite/author", post(author_task_handler))
@@ -93,6 +94,11 @@ pub fn build_router(state: ObservatoryState) -> Router {
         .route(
             "/api/campaigns/{id}/diagnostics",
             get(get_diagnostics_handler),
+        )
+        .route("/api/campaigns/{id}/matrix", get(get_matrix_handler))
+        .route(
+            "/api/campaigns/{id}/report.html",
+            get(get_html_report_handler),
         )
         .route("/api/campaigns/{id}/verdicts", get(get_campaign_verdicts))
         .route("/api/campaigns/{id}/verify", post(verify_campaign_handler))
@@ -667,5 +673,76 @@ async fn export_csv_handler(
     Ok((
         [(axum::http::header::CONTENT_TYPE, "text/csv; charset=utf-8")],
         csv,
+    ))
+}
+
+async fn get_matrix_handler(
+    State(state): State<ObservatoryState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<crate::metrics::TaskSubjectMatrix>, ApiError> {
+    let dir = resolve_bundle_dir(&state.evidence_root, &id)?;
+    let mat = tokio::task::spawn_blocking(move || crate::metrics::build_task_subject_matrix(&dir))
+        .await
+        .map_err(|e| BoError::Validation {
+            field: "join".to_string(),
+            message: e.to_string(),
+        })??;
+    Ok(Json(mat))
+}
+
+async fn get_html_report_handler(
+    State(state): State<ObservatoryState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    let dir = resolve_bundle_dir(&state.evidence_root, &id)?;
+    let summary: bo_domain::CampaignSummary = read_json_file(&dir.join("summary.json"))?;
+    let manifest: ReproducibilityManifest =
+        read_json_file(&dir.join("reproducibility_manifest.json"))?;
+    let verification: Option<VerificationReport> =
+        read_json_file(&dir.join("verification_report.json")).ok();
+    let _ = export_bundle_html_report;
+    let html = render_standalone_html_report(&summary, &manifest, verification.as_ref());
+    Ok((
+        [(axum::http::header::CONTENT_TYPE, "text/html; charset=utf-8")],
+        html,
+    ))
+}
+
+async fn prometheus_metrics_handler(
+    State(state): State<ObservatoryState>,
+) -> Result<impl IntoResponse, ApiError> {
+    let (suite_id, task_count, sealed) = {
+        let cat = state.catalog.read().unwrap();
+        (
+            cat.suite_id.clone(),
+            cat.tasks.len(),
+            cat.sealed_manifest.is_some(),
+        )
+    };
+    let mut summaries = Vec::new();
+    if state.evidence_root.exists() {
+        for entry in fs::read_dir(&state.evidence_root).map_err(|source| BoError::Io {
+            context: "read_dir evidence_root".to_string(),
+            source,
+        })? {
+            let entry = entry.map_err(|source| BoError::Io {
+                context: "read_dir entry".to_string(),
+                source,
+            })?;
+            let sum_path = entry.path().join("summary.json");
+            if sum_path.exists()
+                && let Ok(s) = read_json_file::<bo_domain::CampaignSummary>(&sum_path)
+            {
+                summaries.push(s);
+            }
+        }
+    }
+    let body = crate::metrics::render_prometheus_metrics(&suite_id, task_count, sealed, &summaries);
+    Ok((
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "text/plain; version=0.0.4",
+        )],
+        body,
     ))
 }

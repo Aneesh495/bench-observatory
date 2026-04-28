@@ -1,4 +1,5 @@
 pub mod api;
+pub mod metrics;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
