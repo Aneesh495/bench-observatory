@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ExecutionDiffViewer } from "../components/ExecutionDiffViewer";
 import type {
   GradingVerdict,
   TaskDomain,
@@ -201,6 +202,15 @@ export const FailuresAndReplayView: React.FC<Props> = ({
                     </div>
                   </div>
                 )}
+              {selected.execution && (
+                <div>
+                  <div className="kpi-label" style={{ marginBottom: 4 }}>Candidate Patch / Output Diff</div>
+                  <ExecutionDiffViewer
+                    patchText={selected.execution.submission.unified_patch}
+                    rawResponse={selected.execution.submission.raw_response}
+                  />
+                </div>
+              )}
               {selected.execution && (
                 <div>
                   <div className="kpi-label" style={{ marginBottom: 4 }}>

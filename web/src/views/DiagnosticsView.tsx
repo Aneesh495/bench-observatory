@@ -2,15 +2,20 @@ import React from "react";
 import type { DiagnosticsBundle } from "../types/observatory";
 import { CostParetoChart } from "../charts/CostParetoChart";
 import { CalibrationCurveChart } from "../charts/CalibrationCurveChart";
+import { IrtScatterChart } from "../charts/IrtScatterChart";
+import { DomainHeatmapChart } from "../charts/DomainHeatmapChart";
+import type { TaskSubjectMatrix } from "../types/observatory";
 
 interface Props {
   diagnostics: DiagnosticsBundle | null;
+  matrix: TaskSubjectMatrix | null;
   onRefresh: () => void;
   busy: boolean;
 }
 
 export const DiagnosticsView: React.FC<Props> = ({
   diagnostics,
+  matrix,
   onRefresh,
   busy,
 }) => {
@@ -30,6 +35,23 @@ export const DiagnosticsView: React.FC<Props> = ({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">IRT Item Difficulty vs Discrimination Scatter</h2>
+          <span className="kpi-sub">
+            log-likelihood={diagnostics.irt.log_likelihood.toFixed(1)} | items={diagnostics.irt.items.length}
+          </span>
+        </div>
+        <IrtScatterChart items={diagnostics.irt.items} />
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">Per-Task Subject Pass Matrix</h2>
+        </div>
+        <DomainHeatmapChart matrix={matrix} />
+      </div>
+
       <div className="grid-2">
         <div className="panel">
           <div className="panel-head">
@@ -81,6 +103,23 @@ export const DiagnosticsView: React.FC<Props> = ({
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">IRT Item Difficulty vs Discrimination Scatter</h2>
+          <span className="kpi-sub">
+            log-likelihood={diagnostics.irt.log_likelihood.toFixed(1)} | items={diagnostics.irt.items.length}
+          </span>
+        </div>
+        <IrtScatterChart items={diagnostics.irt.items} />
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">Per-Task Subject Pass Matrix</h2>
+        </div>
+        <DomainHeatmapChart matrix={matrix} />
       </div>
 
       <div className="grid-2">

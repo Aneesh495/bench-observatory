@@ -449,3 +449,15 @@ export interface CampaignDiffReport {
   mean_wall_ms_delta: number;
   entries: VerdictDiffEntry[];
 }
+
+export interface TaskMatrixRow {
+  task_id: string;
+  domain: string;
+  pass_fractions: (number | null)[];
+}
+
+export interface TaskSubjectMatrix {
+  campaign_id: string;
+  subjects: string[];
+  rows: TaskMatrixRow[];
+}

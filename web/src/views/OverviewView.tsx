@@ -2,6 +2,7 @@ import React from "react";
 import type { CampaignBundlePayload } from "../types/observatory";
 import { PassAtKChart } from "../charts/PassAtKChart";
 import { DomainMatrixChart } from "../charts/DomainMatrixChart";
+import { TokenCostBreakdownChart } from "../charts/TokenCostBreakdownChart";
 
 interface Props {
   bundle: CampaignBundlePayload | null;
@@ -180,6 +181,16 @@ export const OverviewView: React.FC<Props> = ({
             </div>
           )}
         </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2 className="panel-title">Prompt vs Completion Token Footprint</h2>
+          <a className="btn" href={`/api/campaigns/${encodeURIComponent(bundle.dir_name)}/report.html`} target="_blank" rel="noreferrer">
+            Open HTML Report
+          </a>
+        </div>
+        <TokenCostBreakdownChart subjects={summary.subjects} />
       </div>
     </>
   );

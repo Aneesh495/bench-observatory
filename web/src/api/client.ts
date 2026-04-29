@@ -13,6 +13,7 @@ import type {
   SealedSuiteManifest,
   SuiteOverview,
   TaskDomain,
+  TaskSubjectMatrix,
   VerdictStatus,
   VerdictWithExecution,
   VerificationReport,
@@ -161,5 +162,10 @@ export const observatoryApi = {
   diffCampaigns: (baseline: string, candidate: string) =>
     requestJson<CampaignDiffReport>(
       `/api/campaigns/diff?baseline=${encodeURIComponent(baseline)}&candidate=${encodeURIComponent(candidate)}`
+    ),
+
+  getTaskMatrix: (id: string) =>
+    requestJson<TaskSubjectMatrix>(
+      `/api/campaigns/${encodeURIComponent(id)}/matrix`
     ),
 };

@@ -11,6 +11,7 @@ import type {
   SandboxSecurityAudit,
   SuiteOverview,
   TaskDomain,
+  TaskSubjectMatrix,
   VerdictStatus,
   VerdictWithExecution,
 } from "./types/observatory";
@@ -22,6 +23,8 @@ import { TaskAuthoringView } from "./views/TaskAuthoringView";
 import { VerificationAndSecurityView } from "./views/VerificationAndSecurityView";
 import { DiagnosticsView } from "./views/DiagnosticsView";
 import { CampaignDiffView } from "./views/CampaignDiffView";
+import { SuiteCatalogView } from "./views/SuiteCatalogView";
+import { TaskDetailModal } from "./components/TaskDetailModal";
 
 type TabId =
   | "overview"
@@ -30,6 +33,7 @@ type TabId =
   | "paired"
   | "diagnostics"
   | "diff"
+  | "catalog"
   | "authoring"
   | "verification";
 
@@ -43,6 +47,8 @@ export const App: React.FC = () => {
   const [verdicts, setVerdicts] = useState<VerdictWithExecution[]>([]);
   const [demo, setDemo] = useState<HardPatchDemoResult | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsBundle | null>(null);
+  const [matrix, setMatrix] = useState<TaskSubjectMatrix | null>(null);
+  const [selectedTaskDetail, setSelectedTaskDetail] = useState<Record<string, unknown> | null>(null);
   const [diff, setDiff] = useState<CampaignDiffReport | null>(null);
   const [leakage, setLeakage] = useState<LeakageReport | null>(null);
   const [probes, setProbes] = useState<SandboxSecurityAudit | null>(null);
@@ -53,14 +59,16 @@ export const App: React.FC = () => {
   const loadCampaign = useCallback(async (dirName: string) => {
     if (!dirName) return;
     setActiveCampaignDir(dirName);
-    const [b, v, d] = await Promise.all([
+    const [b, v, d, m] = await Promise.all([
       observatoryApi.getCampaignBundle(dirName),
       observatoryApi.getCampaignVerdicts(dirName, { limit: 150 }),
       observatoryApi.getDiagnostics(dirName).catch(() => null),
+      observatoryApi.getTaskMatrix(dirName).catch(() => null),
     ]);
     setBundle(b);
     setVerdicts(v);
     setDiagnostics(d);
+    setMatrix(m);
   }, []);
 
   const bootstrapView = useCallback(async () => {
@@ -195,6 +203,7 @@ export const App: React.FC = () => {
             ["paired", "Paired Comparisons"],
             ["diagnostics", "IRT & Pareto"],
             ["diff", "Campaign Diff"],
+            ["catalog", "Suite Catalog"],
             ["authoring", "Authoring & Seal"],
             ["verification", "Verify & Negative Controls"],
           ] as const
@@ -261,14 +270,30 @@ export const App: React.FC = () => {
         {tab === "diagnostics" && (
           <DiagnosticsView
             diagnostics={diagnostics}
+            matrix={matrix}
             onRefresh={() =>
               withBusy("Computing IRT, Pareto & calibration...", async () => {
                 if (!activeCampaignDir) return;
-                const d = await observatoryApi.getDiagnostics(activeCampaignDir);
+                const [d, m] = await Promise.all([
+                  observatoryApi.getDiagnostics(activeCampaignDir),
+                  observatoryApi.getTaskMatrix(activeCampaignDir),
+                ]);
                 setDiagnostics(d);
+                setMatrix(m);
               })
             }
             busy={busy}
+          />
+        )}
+        {tab === "catalog" && (
+          <SuiteCatalogView
+            suite={suite}
+            onInspectTask={(taskId) =>
+              withBusy(`Loading task ${taskId}...`, async () => {
+                const detail = await observatoryApi.getTaskDetail(taskId);
+                setSelectedTaskDetail(detail);
+              })
+            }
           />
         )}
         {tab === "diff" && (
@@ -341,6 +366,10 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+      <TaskDetailModal
+        task={selectedTaskDetail}
+        onClose={() => setSelectedTaskDetail(null)}
+      />
     </div>
   );
 };
