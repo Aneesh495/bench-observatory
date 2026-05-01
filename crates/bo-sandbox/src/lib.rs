@@ -1,10 +1,12 @@
 pub mod diff_engine;
 pub mod fixtures;
 pub mod oci;
+pub mod oci_bundle;
 pub mod runner;
 pub mod rust_bash_runner;
 pub mod static_guard;
 pub mod tools;
+pub mod transcript;
 pub mod workspace;
 
 pub use diff_engine::{
@@ -15,10 +17,12 @@ pub use fixtures::{
     SandboxSecurityAudit, SandboxSecurityProbeResult, run_inert_security_probes, run_isolated_files,
 };
 pub use oci::{OciRuntimeConfig, build_oci_spec, validate_oci_spec};
+pub use oci_bundle::{OciBundleExport, detect_oci_runtime, export_task_oci_bundle};
 pub use runner::execute_in_sandbox;
 pub use rust_bash_runner::{execute_rust_in_sandbox, execute_shell_in_sandbox};
 pub use static_guard::{StaticSecurityFinding, StaticSecurityReport, scan_candidate_security};
 pub use tools::RepoToolExecutor;
+pub use transcript::SandboxTelemetryRecord;
 pub use workspace::SandboxWorkspace;
 
 #[cfg(test)]
