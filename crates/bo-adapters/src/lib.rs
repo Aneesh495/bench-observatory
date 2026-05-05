@@ -3,19 +3,23 @@ pub mod cache;
 pub mod http_adapters;
 pub mod local_solver;
 pub mod local_solver_ext;
+pub mod rate_limiter;
 pub mod receipt;
 pub mod runner;
 pub mod tokenizer;
+pub mod trajectory;
 
 pub use agent_loop::{TracebackDiagnostic, parse_test_diagnostic};
 pub use cache::{CachedSampleEntry, SamplingCache, SamplingCacheKey, cache_path_for};
 pub use http_adapters::{AdapterCallOutput, call_external_backend};
+pub use rate_limiter::AdapterRateLimiter;
 pub use receipt::{
     ReceiptParams, build_signed_receipt, estimate_tokens, sign_sampling_receipt,
     verify_sampling_receipt,
 };
 pub use runner::execute_subject_on_task;
 pub use tokenizer::{TokenBreakdown, profile_text_tokens, reference_model_presets};
+pub use trajectory::{AgentTrajectory, AgentTurnRecord, openai_repo_tool_definitions};
 
 #[cfg(test)]
 mod tests {
