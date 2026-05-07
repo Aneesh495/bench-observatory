@@ -1,6 +1,7 @@
 pub mod calibration;
 pub mod irt;
 pub mod pareto;
+pub mod power;
 pub mod stats;
 pub mod stratified;
 
@@ -9,6 +10,7 @@ pub use irt::{
     IrtDiagnosticReport, SubjectAbilityEstimate, TaskItemParameters, fit_irt_diagnostics,
 };
 pub use pareto::{ParetoPoint, ParetoReport, analyze_pareto_frontier};
+pub use power::{AdjustedPairedTest, analyze_paired_power_and_fdr};
 pub use stats::{bootstrap_mean_ci, summarize_campaign, unbiased_pass_at_k, wilson_ci_95};
 pub use stratified::{
     ClusteredDeltaResult, VarianceDecomposition, cluster_bootstrap_comparison,
