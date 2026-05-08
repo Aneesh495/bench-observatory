@@ -1,8 +1,12 @@
 pub mod alpha_ast;
+pub mod contamination_bank;
 pub mod detector;
 pub mod lsh_index;
 
 pub use alpha_ast::{CommonSolutionMatch, alpha_normalize_code, check_common_solution_similarity};
+pub use contamination_bank::{
+    SubjectSimilarityPair, baseline_contamination_corpus, cross_subject_solution_similarity,
+};
 pub use detector::{
     ContaminationCorpusEntry, ShingleFingerprint, audit_suite_leakage,
     compute_shingles_and_minhash, jaccard_similarity, normalize_tokens, solution_similarity,
