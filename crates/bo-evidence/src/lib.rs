@@ -1,11 +1,14 @@
+pub mod audit_store;
 pub mod campaign;
 pub mod demo;
 pub mod diff;
 pub mod html_report;
 pub mod neg_controls;
+pub mod oracle_verify;
 pub mod reporter;
 pub mod verifier;
 
+pub use audit_store::{append_bundle_audit_event, verify_bundle_audit_chain};
 pub use campaign::{
     CampaignCheckpoint, default_acceptance_config, file_sha256, read_jsonl, rejudge_campaign,
     render_acceptance_markdown, replay_single_verdict, run_campaign, write_jsonl,
@@ -14,6 +17,7 @@ pub use demo::run_hard_patch_demonstration;
 pub use diff::{CampaignDiffReport, DiffOutcome, VerdictDiffEntry, diff_campaigns};
 pub use html_report::{export_bundle_html_report, render_standalone_html_report};
 pub use neg_controls::run_semantic_negative_controls;
+pub use oracle_verify::{OracleSuiteReport, verify_oracle_suite};
 pub use reporter::{DiagnosticsBundle, build_diagnostics_bundle, export_verdicts_csv};
 pub use verifier::verify_evidence_bundle;
 

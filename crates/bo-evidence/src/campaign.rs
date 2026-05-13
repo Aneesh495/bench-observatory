@@ -387,6 +387,17 @@ pub fn run_campaign(
         signer,
     )?;
     atomic_write_json(&out_dir.join("reproducibility_manifest.json"), &manifest)?;
+    crate::audit_store::append_bundle_audit_event(
+        out_dir,
+        "campaign_completed",
+        "bo-evidence",
+        &config.campaign_id,
+        &format!(
+            "executions={} split={}",
+            summary.total_executions, config.split
+        ),
+        signer,
+    )?;
 
     Ok((summary, manifest))
 }
@@ -510,6 +521,14 @@ pub fn rejudge_campaign(
         true,
     );
     atomic_write_json(&bundle_dir.join("summary.json"), &summary)?;
+    crate::audit_store::append_bundle_audit_event(
+        bundle_dir,
+        "campaign_rejudged",
+        judge_id,
+        &cfg.campaign_id,
+        "recomputed rubric scores without re-running models",
+        signer,
+    )?;
     Ok(summary)
 }
 
