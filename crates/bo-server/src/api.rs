@@ -82,6 +82,10 @@ pub fn build_router(state: ObservatoryState) -> Router {
         .route("/api/metrics", get(prometheus_metrics_handler))
         .route("/api/suite", get(get_suite_overview))
         .route("/api/suite/tasks/{task_id}", get(get_task_detail))
+        .route(
+            "/api/suite/tasks/{task_id}/oci",
+            get(crate::routes_ext::get_task_oci_export_handler),
+        )
         .route("/api/suite/author", post(author_task_handler))
         .route("/api/suite/seal", post(seal_suite_handler))
         .route("/api/suite/leakage", get(suite_leakage_handler))
@@ -110,6 +114,18 @@ pub fn build_router(state: ObservatoryState) -> Router {
         .route("/api/campaigns/{id}/replay", post(replay_handler))
         .route("/api/campaigns/{id}/export", get(export_campaign_handler))
         .route("/api/campaigns/{id}/export.csv", get(export_csv_handler))
+        .route(
+            "/api/campaigns/{id}/power",
+            get(crate::routes_ext::get_power_fdr_handler),
+        )
+        .route(
+            "/api/campaigns/{id}/audit-chain",
+            get(crate::routes_ext::get_audit_chain_handler),
+        )
+        .route(
+            "/api/campaigns/{id}/similarity",
+            get(crate::routes_ext::get_similarity_handler),
+        )
         .with_state(state.clone())
         .layer(CorsLayer::permissive());
 
@@ -385,6 +401,10 @@ async fn run_demo_handler(
     })??;
 
     Ok(Json(res))
+}
+
+pub fn resolve_bundle_dir_pub(root: &Path, id: &str) -> Result<PathBuf, BoError> {
+    resolve_bundle_dir(root, id)
 }
 
 fn resolve_bundle_dir(root: &Path, id: &str) -> Result<PathBuf, BoError> {
