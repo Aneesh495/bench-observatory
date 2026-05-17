@@ -7,13 +7,15 @@ use bo_domain::{
     parse_campaign_config_json,
 };
 use bo_evidence::{
-    build_diagnostics_bundle, default_acceptance_config, diff_campaigns, export_verdicts_csv,
-    rejudge_campaign, replay_single_verdict, run_campaign, run_hard_patch_demonstration,
-    run_semantic_negative_controls, verify_evidence_bundle,
+    build_diagnostics_bundle, default_acceptance_config, diff_campaigns, export_bundle_html_report,
+    export_verdicts_csv, rejudge_campaign, replay_single_verdict, run_campaign,
+    run_hard_patch_demonstration, run_semantic_negative_controls, verify_bundle_audit_chain,
+    verify_evidence_bundle, verify_oracle_suite,
 };
 use bo_leakage::audit_suite_leakage;
-use bo_sandbox::run_inert_security_probes;
+use bo_sandbox::{export_task_oci_bundle, run_inert_security_probes};
 use bo_server::serve_observatory;
+use bo_stats::analyze_paired_power_and_fdr;
 use bo_tasks::{TaskCatalog, atomic_write_json, bootstrap_observatory_suite};
 use clap::{Parser, Subcommand};
 
@@ -148,6 +150,37 @@ enum Commands {
         suite: PathBuf,
         #[arg(long)]
         jsonl: PathBuf,
+    },
+    /// Execute every task's reference oracle solution inside an isolated sandbox
+    VerifyOracle {
+        #[arg(long, default_value = "data/observatory-suite")]
+        suite: PathBuf,
+    },
+    /// Render a standalone portable HTML observability report for a campaign bundle
+    HtmlReport {
+        #[arg(long)]
+        bundle: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Export an OCI Runtime Specification bundle (config.json + workspace) for a task
+    OciExport {
+        #[arg(long)]
+        suite: PathBuf,
+        #[arg(long)]
+        task_id: String,
+        #[arg(long)]
+        out_dir: PathBuf,
+    },
+    /// Verify the tamper-evident hash-chained audit trail of a campaign bundle
+    AuditChain {
+        #[arg(long)]
+        bundle: PathBuf,
+    },
+    /// Compute Benjamini-Hochberg FDR adjusted p-values and 80%-power MDE bounds
+    PowerAnalysis {
+        #[arg(long)]
+        bundle: PathBuf,
     },
     /// Start the Observatory HTTP API and Web UI server
     Serve {
@@ -471,6 +504,71 @@ async fn dispatch(cli: Cli) -> BoResult<()> {
             let count = catalog.ingest_jsonl(&content)?;
             catalog.save_to_dir(&suite)?;
             println!("Ingested {count} tasks into {}", suite.display());
+        }
+        Commands::VerifyOracle { suite } => {
+            let catalog = TaskCatalog::load_from_dir(&suite)?;
+            let report = verify_oracle_suite(&catalog, &signer)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).unwrap_or_default()
+            );
+            if !report.all_passed {
+                return Err(BoError::VerificationFailed {
+                    check: "verify_oracle_suite".to_string(),
+                    detail: format!(
+                        "{} oracle tasks failed: {:?}",
+                        report.failed_task_ids.len(),
+                        report.failed_task_ids
+                    ),
+                });
+            }
+        }
+        Commands::HtmlReport { bundle, out } => {
+            export_bundle_html_report(&bundle, &out)?;
+            println!("Wrote standalone HTML report to {}", out.display());
+        }
+        Commands::OciExport {
+            suite,
+            task_id,
+            out_dir,
+        } => {
+            let catalog = TaskCatalog::load_from_dir(&suite)?;
+            let task = catalog
+                .tasks
+                .iter()
+                .find(|t| t.task_id == task_id)
+                .ok_or_else(|| BoError::NotFound {
+                    kind: "task".to_string(),
+                    id: task_id,
+                })?;
+            let exp = export_task_oci_bundle(task, &out_dir)?;
+            println!("{}", serde_json::to_string_pretty(&exp).unwrap_or_default());
+        }
+        Commands::AuditChain { bundle } => {
+            let count = verify_bundle_audit_chain(&bundle, &signer)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "bundle": bundle,
+                    "audit_entries_verified": count,
+                    "chain_valid": true
+                }))
+                .unwrap_or_default()
+            );
+        }
+        Commands::PowerAnalysis { bundle } => {
+            let summary: bo_domain::CampaignSummary = serde_json::from_str(
+                &fs::read_to_string(bundle.join("summary.json")).map_err(|source| BoError::Io {
+                    context: "read summary.json".to_string(),
+                    source,
+                })?,
+            )
+            .map_err(|source| BoError::Serialization {
+                context: "decode summary.json".to_string(),
+                source,
+            })?;
+            let rep = analyze_paired_power_and_fdr(&summary.paired_comparisons);
+            println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
         }
         Commands::Serve {
             suite,
