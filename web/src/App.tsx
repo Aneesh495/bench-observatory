@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ApiClientError, observatoryApi } from "./api/client";
 import type {
+  AdjustedPairedTest,
+  AuditChainResponse,
   CampaignBundlePayload,
   CampaignDiffReport,
   CampaignListItem,
@@ -8,7 +10,9 @@ import type {
   HardPatchDemoResult,
   HealthResponse,
   LeakageReport,
+  OciBundleExport,
   SandboxSecurityAudit,
+  SubjectSimilarityPair,
   SuiteOverview,
   TaskDomain,
   TaskSubjectMatrix,
@@ -24,6 +28,8 @@ import { VerificationAndSecurityView } from "./views/VerificationAndSecurityView
 import { DiagnosticsView } from "./views/DiagnosticsView";
 import { CampaignDiffView } from "./views/CampaignDiffView";
 import { SuiteCatalogView } from "./views/SuiteCatalogView";
+import { AuditAndPowerView } from "./views/AuditAndPowerView";
+import { OciAndSandboxView } from "./views/OciAndSandboxView";
 import { TaskDetailModal } from "./components/TaskDetailModal";
 
 type TabId =
@@ -32,8 +38,10 @@ type TabId =
   | "failures"
   | "paired"
   | "diagnostics"
+  | "power"
   | "diff"
   | "catalog"
+  | "oci"
   | "authoring"
   | "verification";
 
@@ -48,6 +56,10 @@ export const App: React.FC = () => {
   const [demo, setDemo] = useState<HardPatchDemoResult | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsBundle | null>(null);
   const [matrix, setMatrix] = useState<TaskSubjectMatrix | null>(null);
+  const [powerTests, setPowerTests] = useState<AdjustedPairedTest[]>([]);
+  const [auditChain, setAuditChain] = useState<AuditChainResponse | null>(null);
+  const [similarity, setSimilarity] = useState<SubjectSimilarityPair[]>([]);
+  const [ociExport, setOciExport] = useState<OciBundleExport | null>(null);
   const [selectedTaskDetail, setSelectedTaskDetail] = useState<Record<string, unknown> | null>(null);
   const [diff, setDiff] = useState<CampaignDiffReport | null>(null);
   const [leakage, setLeakage] = useState<LeakageReport | null>(null);
@@ -59,16 +71,22 @@ export const App: React.FC = () => {
   const loadCampaign = useCallback(async (dirName: string) => {
     if (!dirName) return;
     setActiveCampaignDir(dirName);
-    const [b, v, d, m] = await Promise.all([
+    const [b, v, d, m, p, ac, sim] = await Promise.all([
       observatoryApi.getCampaignBundle(dirName),
       observatoryApi.getCampaignVerdicts(dirName, { limit: 150 }),
       observatoryApi.getDiagnostics(dirName).catch(() => null),
       observatoryApi.getTaskMatrix(dirName).catch(() => null),
+      observatoryApi.getPowerAnalysis(dirName).catch(() => []),
+      observatoryApi.getAuditChain(dirName).catch(() => null),
+      observatoryApi.getSimilarity(dirName).catch(() => []),
     ]);
     setBundle(b);
     setVerdicts(v);
     setDiagnostics(d);
     setMatrix(m);
+    setPowerTests(p);
+    setAuditChain(ac);
+    setSimilarity(sim);
   }, []);
 
   const bootstrapView = useCallback(async () => {
@@ -202,8 +220,10 @@ export const App: React.FC = () => {
             ["failures", "Failures & Replay"],
             ["paired", "Paired Comparisons"],
             ["diagnostics", "IRT & Pareto"],
+            ["power", "FDR & Audit Chain"],
             ["diff", "Campaign Diff"],
             ["catalog", "Suite Catalog"],
+            ["oci", "OCI & Sandbox"],
             ["authoring", "Authoring & Seal"],
             ["verification", "Verify & Negative Controls"],
           ] as const
@@ -280,6 +300,40 @@ export const App: React.FC = () => {
                 ]);
                 setDiagnostics(d);
                 setMatrix(m);
+              })
+            }
+            busy={busy}
+          />
+        )}
+        {tab === "power" && (
+          <AuditAndPowerView
+            powerTests={powerTests}
+            auditChain={auditChain}
+            similarity={similarity}
+            onRefresh={() =>
+              withBusy("Refreshing FDR, audit chain, and similarity...", async () => {
+                if (!activeCampaignDir) return;
+                const [p, ac, sim] = await Promise.all([
+                  observatoryApi.getPowerAnalysis(activeCampaignDir),
+                  observatoryApi.getAuditChain(activeCampaignDir),
+                  observatoryApi.getSimilarity(activeCampaignDir),
+                ]);
+                setPowerTests(p);
+                setAuditChain(ac);
+                setSimilarity(sim);
+              })
+            }
+            busy={busy}
+          />
+        )}
+        {tab === "oci" && (
+          <OciAndSandboxView
+            tasks={suite?.tasks ?? []}
+            ociExport={ociExport}
+            onInspectOci={(tid) =>
+              withBusy(`Exporting OCI config.json for ${tid}...`, async () => {
+                const exp = await observatoryApi.getTaskOciExport(tid);
+                setOciExport(exp);
               })
             }
             busy={busy}

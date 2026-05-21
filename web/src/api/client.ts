@@ -1,4 +1,6 @@
 import type {
+  AdjustedPairedTest,
+  AuditChainResponse,
   CampaignBundlePayload,
   CampaignDiffReport,
   CampaignListItem,
@@ -9,8 +11,10 @@ import type {
   HealthResponse,
   LeakageReport,
   NegativeControlReport,
+  OciBundleExport,
   SandboxSecurityAudit,
   SealedSuiteManifest,
+  SubjectSimilarityPair,
   SuiteOverview,
   TaskDomain,
   TaskSubjectMatrix,
@@ -167,5 +171,25 @@ export const observatoryApi = {
   getTaskMatrix: (id: string) =>
     requestJson<TaskSubjectMatrix>(
       `/api/campaigns/${encodeURIComponent(id)}/matrix`
+    ),
+
+  getPowerAnalysis: (id: string) =>
+    requestJson<AdjustedPairedTest[]>(
+      `/api/campaigns/${encodeURIComponent(id)}/power`
+    ),
+
+  getAuditChain: (id: string) =>
+    requestJson<AuditChainResponse>(
+      `/api/campaigns/${encodeURIComponent(id)}/audit-chain`
+    ),
+
+  getSimilarity: (id: string) =>
+    requestJson<SubjectSimilarityPair[]>(
+      `/api/campaigns/${encodeURIComponent(id)}/similarity`
+    ),
+
+  getTaskOciExport: (taskId: string) =>
+    requestJson<OciBundleExport>(
+      `/api/suite/tasks/${encodeURIComponent(taskId)}/oci`
     ),
 };

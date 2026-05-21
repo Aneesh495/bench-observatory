@@ -461,3 +461,49 @@ export interface TaskSubjectMatrix {
   subjects: string[];
   rows: TaskMatrixRow[];
 }
+
+export interface AdjustedPairedTest {
+  subject_a: string;
+  subject_b: string;
+  paired_n: number;
+  raw_p_value: number;
+  bh_adjusted_p_value: number;
+  significant_at_05: boolean;
+  mde_80_power: number;
+  achieved_power_est: number;
+}
+
+export interface AuditChainEntry {
+  sequence: number;
+  event_type: string;
+  actor: string;
+  subject_ref: string;
+  detail: string;
+  timestamp_utc: string;
+  prev_hash: string;
+  entry_hash: string;
+  signature_hex: string;
+}
+
+export interface AuditChainResponse {
+  campaign_id: string;
+  entry_count: number;
+  chain_valid: boolean;
+  entries: AuditChainEntry[];
+}
+
+export interface SubjectSimilarityPair {
+  subject_a: string;
+  subject_b: string;
+  tasks_compared: number;
+  mean_alpha_jaccard: number;
+  exact_match_fraction: number;
+}
+
+export interface OciBundleExport {
+  task_id: string;
+  bundle_dir: string;
+  config_sha256: string;
+  oci_runtime_available: string | null;
+  spec: Record<string, unknown>;
+}
