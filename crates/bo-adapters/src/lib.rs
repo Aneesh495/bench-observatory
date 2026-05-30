@@ -3,6 +3,7 @@ pub mod cache;
 pub mod http_adapters;
 pub mod local_solver;
 pub mod local_solver_ext;
+pub mod local_solver_extra_domains;
 pub mod rate_limiter;
 pub mod receipt;
 pub mod runner;

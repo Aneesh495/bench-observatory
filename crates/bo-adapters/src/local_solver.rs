@@ -480,6 +480,11 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
     if let Some(extra) = crate::local_solver_ext::synthesize_extra_patch_candidates(starter) {
         return extra;
     }
+    if let Some(extra_code) =
+        crate::local_solver_extra_domains::synthesize_extra_code_candidates(starter)
+    {
+        return extra_code;
+    }
     vec![starter.to_string()]
 }
 
@@ -489,6 +494,14 @@ fn solve_structured(
     rng: &mut ChaCha8Rng,
     prompt_tokens: u64,
 ) -> BoResult<LocalSolveResult> {
+    if let Some(ddl) = crate::local_solver_extra_domains::try_solve_ddl_structured(
+        subject,
+        task,
+        rng,
+        prompt_tokens,
+    ) {
+        return Ok(ddl);
+    }
     let prompt = &task.displayed_input.prompt;
     let inc = capture_regex(prompt, r"Bulletin (INC-\d+)").unwrap_or_default();
     let svc = capture_regex(prompt, r"Service `([^`]+)`").unwrap_or_default();
@@ -670,6 +683,14 @@ fn solve_long_context(
     rng: &mut ChaCha8Rng,
     prompt_tokens: u64,
 ) -> BoResult<LocalSolveResult> {
+    if let Some(rfc) = crate::local_solver_extra_domains::try_solve_rfc_long_context(
+        subject,
+        task,
+        rng,
+        prompt_tokens,
+    ) {
+        return Ok(rfc);
+    }
     let target_trace =
         capture_regex(&task.displayed_input.prompt, r"for trace `([^`]+)`").unwrap_or_default();
     let doc = task.displayed_input.source_documents.first();
