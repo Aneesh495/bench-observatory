@@ -1,4 +1,5 @@
 pub mod diff_engine;
+pub mod env_audit;
 pub mod fixtures;
 pub mod oci;
 pub mod oci_bundle;
@@ -13,6 +14,7 @@ pub use diff_engine::{
     DiffHunk, DiffLine, DiffMetrics, FilePatch, apply_file_patches, parse_unified_diff,
     render_line_diff,
 };
+pub use env_audit::{WorkspaceIntegrityReport, audit_workspace_integrity};
 pub use fixtures::{
     SandboxSecurityAudit, SandboxSecurityProbeResult, run_inert_security_probes, run_isolated_files,
 };
