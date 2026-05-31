@@ -5,6 +5,7 @@ pub mod evidence;
 pub mod execution;
 pub mod grading;
 pub mod hashing;
+pub mod report_schema;
 pub mod task;
 
 pub use audit_log::{AuditChain, AuditChainEntry};
@@ -30,6 +31,7 @@ pub use hashing::{
     ReceiptSigner, canonical_json_string, canonical_sha256, canonicalize_json_value,
     merkle_root_hex, sha256_bytes, sha256_str,
 };
+pub use report_schema::{AcceptanceGateReport, GateCheckItem};
 pub use task::{
     AdversarialCase, AuthoringDraft, DisplayedInput, HiddenSpec, OracleSpec, PassDefinition,
     PublicTaskView, RepoFile, SealedSuiteManifest, SealedTaskRecord, SourceDocument, TaskBundle,
@@ -178,8 +180,18 @@ mod tests {
     fn audit_chain_detects_tampering_at_any_link() {
         let signer = ReceiptSigner::offline_reproducible_default();
         let mut chain = AuditChain::new();
-        chain.append("suite_seal", "cli", "obs-v1", "sealed 242 tasks", &signer).unwrap();
-        chain.append("campaign_run", "cli", "camp-1", "finished 660 runs", &signer).unwrap();
+        chain
+            .append("suite_seal", "cli", "obs-v1", "sealed 242 tasks", &signer)
+            .unwrap();
+        chain
+            .append(
+                "campaign_run",
+                "cli",
+                "camp-1",
+                "finished 660 runs",
+                &signer,
+            )
+            .unwrap();
         chain.verify(&signer).unwrap();
 
         chain.entries[0].detail = "tampered".into();
