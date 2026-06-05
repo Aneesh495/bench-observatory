@@ -1,5 +1,6 @@
 pub mod ast_symbols;
 pub mod complexity;
+pub mod edit_quality;
 pub mod engine;
 pub mod mutation;
 pub mod retrieval_grader;
@@ -12,6 +13,7 @@ pub use ast_symbols::{
     ExtractedSymbol, SymbolContractReport, extract_symbols, verify_symbol_contract,
 };
 pub use complexity::{CodeComplexityReport, analyze_code_complexity};
+pub use edit_quality::{TokenEditQualityReport, compute_token_edit_quality, token_levenshtein};
 pub use engine::{grade_submission, sign_verdict, verify_verdict_signature};
 pub use mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
 pub use retrieval_grader::{contains_refusal_signal, grade_retrieval_response};
