@@ -2,6 +2,7 @@ pub mod audit_store;
 pub mod campaign;
 pub mod demo;
 pub mod diff;
+pub mod gate_evaluator;
 pub mod html_report;
 pub mod neg_controls;
 pub mod oracle_verify;
@@ -15,6 +16,7 @@ pub use campaign::{
 };
 pub use demo::run_hard_patch_demonstration;
 pub use diff::{CampaignDiffReport, DiffOutcome, VerdictDiffEntry, diff_campaigns};
+pub use gate_evaluator::evaluate_acceptance_gates;
 pub use html_report::{export_bundle_html_report, render_standalone_html_report};
 pub use neg_controls::run_semantic_negative_controls;
 pub use oracle_verify::{OracleSuiteReport, verify_oracle_suite};
