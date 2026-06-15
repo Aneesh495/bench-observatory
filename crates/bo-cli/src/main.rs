@@ -7,10 +7,10 @@ use bo_domain::{
     parse_campaign_config_json,
 };
 use bo_evidence::{
-    build_diagnostics_bundle, default_acceptance_config, diff_campaigns, export_bundle_html_report,
-    export_verdicts_csv, rejudge_campaign, replay_single_verdict, run_campaign,
-    run_hard_patch_demonstration, run_semantic_negative_controls, verify_bundle_audit_chain,
-    verify_evidence_bundle, verify_oracle_suite,
+    build_diagnostics_bundle, default_acceptance_config, diff_campaigns, evaluate_acceptance_gates,
+    export_bundle_html_report, export_verdicts_csv, rejudge_campaign, replay_single_verdict,
+    run_campaign, run_hard_patch_demonstration, run_semantic_negative_controls,
+    verify_bundle_audit_chain, verify_evidence_bundle, verify_oracle_suite,
 };
 use bo_leakage::audit_suite_leakage;
 use bo_sandbox::{export_task_oci_bundle, run_inert_security_probes};
@@ -179,6 +179,11 @@ enum Commands {
     },
     /// Compute Benjamini-Hochberg FDR adjusted p-values and 80%-power MDE bounds
     PowerAnalysis {
+        #[arg(long)]
+        bundle: PathBuf,
+    },
+    /// Evaluate G01..G06 acceptance gates programmatically against an evidence bundle
+    Gates {
         #[arg(long)]
         bundle: PathBuf,
     },
@@ -569,6 +574,16 @@ async fn dispatch(cli: Cli) -> BoResult<()> {
             })?;
             let rep = analyze_paired_power_and_fdr(&summary.paired_comparisons);
             println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+        }
+        Commands::Gates { bundle } => {
+            let rep = evaluate_acceptance_gates(&bundle)?;
+            println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+            if !rep.all_gates_passed {
+                return Err(BoError::VerificationFailed {
+                    check: "acceptance_gates".to_string(),
+                    detail: format!("{}/{} gates passed", rep.gates_passed, rep.gates_total),
+                });
+            }
         }
         Commands::Serve {
             suite,

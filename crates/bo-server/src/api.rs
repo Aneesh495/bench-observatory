@@ -126,6 +126,10 @@ pub fn build_router(state: ObservatoryState) -> Router {
             "/api/campaigns/{id}/similarity",
             get(crate::routes_ext::get_similarity_handler),
         )
+        .route(
+            "/api/campaigns/{id}/gates",
+            get(crate::routes_ext::get_gates_handler),
+        )
         .with_state(state.clone())
         .layer(CorsLayer::permissive());
 
