@@ -1,4 +1,5 @@
 import type {
+  AcceptanceGateReport,
   AdjustedPairedTest,
   AuditChainResponse,
   CampaignBundlePayload,
@@ -191,5 +192,10 @@ export const observatoryApi = {
   getTaskOciExport: (taskId: string) =>
     requestJson<OciBundleExport>(
       `/api/suite/tasks/${encodeURIComponent(taskId)}/oci`
+    ),
+
+  getGates: (id: string) =>
+    requestJson<AcceptanceGateReport>(
+      `/api/campaigns/${encodeURIComponent(id)}/gates`
     ),
 };

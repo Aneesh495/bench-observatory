@@ -507,3 +507,23 @@ export interface OciBundleExport {
   oci_runtime_available: string | null;
   spec: Record<string, unknown>;
 }
+
+export interface GateCheckItem {
+  gate_id: string;
+  title: string;
+  passed: boolean;
+  observed_metric: string;
+  threshold_requirement: string;
+  detail: string;
+}
+
+export interface AcceptanceGateReport {
+  schema_version: string;
+  campaign_id: string;
+  suite_id: string;
+  evaluated_utc: string;
+  all_gates_passed: boolean;
+  gates_passed: number;
+  gates_total: number;
+  gates: GateCheckItem[];
+}

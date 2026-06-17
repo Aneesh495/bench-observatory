@@ -1,14 +1,18 @@
 import React from "react";
 import type {
+  AcceptanceGateReport,
   AdjustedPairedTest,
   AuditChainResponse,
   SubjectSimilarityPair,
 } from "../types/observatory";
+import { AcceptanceGatesPanel } from "../components/AcceptanceGatesPanel";
+import { PowerCurveChart } from "../charts/PowerCurveChart";
 
 interface Props {
   powerTests: AdjustedPairedTest[];
   auditChain: AuditChainResponse | null;
   similarity: SubjectSimilarityPair[];
+  gates: AcceptanceGateReport | null;
   onRefresh: () => void;
   busy: boolean;
 }
@@ -17,11 +21,14 @@ export const AuditAndPowerView: React.FC<Props> = ({
   powerTests,
   auditChain,
   similarity,
+  gates,
   onRefresh,
   busy,
 }) => {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <AcceptanceGatesPanel gates={gates} onRefresh={onRefresh} busy={busy} />
+
       <div className="panel">
         <div className="panel-head">
           <div>
@@ -37,7 +44,9 @@ export const AuditAndPowerView: React.FC<Props> = ({
         {powerTests.length === 0 ? (
           <div className="kpi-sub">Load a multi-subject campaign to compute BH-FDR adjusted tests.</div>
         ) : (
-          <table className="data-table">
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <PowerCurveChart tests={powerTests} />
+            <table className="data-table">
             <thead>
               <tr>
                 <th>Pair</th>
@@ -67,6 +76,7 @@ export const AuditAndPowerView: React.FC<Props> = ({
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

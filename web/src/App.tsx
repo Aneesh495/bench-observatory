@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ApiClientError, observatoryApi } from "./api/client";
 import type {
+  AcceptanceGateReport,
   AdjustedPairedTest,
   AuditChainResponse,
   CampaignBundlePayload,
@@ -59,6 +60,7 @@ export const App: React.FC = () => {
   const [powerTests, setPowerTests] = useState<AdjustedPairedTest[]>([]);
   const [auditChain, setAuditChain] = useState<AuditChainResponse | null>(null);
   const [similarity, setSimilarity] = useState<SubjectSimilarityPair[]>([]);
+  const [gates, setGates] = useState<AcceptanceGateReport | null>(null);
   const [ociExport, setOciExport] = useState<OciBundleExport | null>(null);
   const [selectedTaskDetail, setSelectedTaskDetail] = useState<Record<string, unknown> | null>(null);
   const [diff, setDiff] = useState<CampaignDiffReport | null>(null);
@@ -71,7 +73,7 @@ export const App: React.FC = () => {
   const loadCampaign = useCallback(async (dirName: string) => {
     if (!dirName) return;
     setActiveCampaignDir(dirName);
-    const [b, v, d, m, p, ac, sim] = await Promise.all([
+    const [b, v, d, m, p, ac, sim, g] = await Promise.all([
       observatoryApi.getCampaignBundle(dirName),
       observatoryApi.getCampaignVerdicts(dirName, { limit: 150 }),
       observatoryApi.getDiagnostics(dirName).catch(() => null),
@@ -79,6 +81,7 @@ export const App: React.FC = () => {
       observatoryApi.getPowerAnalysis(dirName).catch(() => []),
       observatoryApi.getAuditChain(dirName).catch(() => null),
       observatoryApi.getSimilarity(dirName).catch(() => []),
+      observatoryApi.getGates(dirName).catch(() => null),
     ]);
     setBundle(b);
     setVerdicts(v);
@@ -87,6 +90,7 @@ export const App: React.FC = () => {
     setPowerTests(p);
     setAuditChain(ac);
     setSimilarity(sim);
+    setGates(g);
   }, []);
 
   const bootstrapView = useCallback(async () => {
@@ -310,17 +314,20 @@ export const App: React.FC = () => {
             powerTests={powerTests}
             auditChain={auditChain}
             similarity={similarity}
+            gates={gates}
             onRefresh={() =>
-              withBusy("Refreshing FDR, audit chain, and similarity...", async () => {
+              withBusy("Refreshing FDR, audit chain, gates, and similarity...", async () => {
                 if (!activeCampaignDir) return;
-                const [p, ac, sim] = await Promise.all([
+                const [p, ac, sim, g] = await Promise.all([
                   observatoryApi.getPowerAnalysis(activeCampaignDir),
                   observatoryApi.getAuditChain(activeCampaignDir),
                   observatoryApi.getSimilarity(activeCampaignDir),
+                  observatoryApi.getGates(activeCampaignDir),
                 ]);
                 setPowerTests(p);
                 setAuditChain(ac);
                 setSimilarity(sim);
+                setGates(g);
               })
             }
             busy={busy}
