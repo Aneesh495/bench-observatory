@@ -1,6 +1,7 @@
 pub mod catalog;
 pub mod code_extra_gen;
 pub mod code_gen;
+pub mod code_systems_gen;
 pub mod importers;
 pub mod long_context_extra_gen;
 pub mod long_context_gen;
@@ -23,9 +24,10 @@ pub fn bootstrap_observatory_suite(
     suite_id: impl Into<String>,
     signer: &ReceiptSigner,
 ) -> BoResult<(TaskCatalog, SealedSuiteManifest)> {
-    let mut tasks = Vec::with_capacity(398);
+    let mut tasks = Vec::with_capacity(430);
     tasks.extend(code_gen::generate_code_creation_tasks());
     tasks.extend(code_extra_gen::generate_extra_code_tasks());
+    tasks.extend(code_systems_gen::generate_systems_code_tasks());
     tasks.extend(rust_bash_gen::generate_rust_and_bash_tasks());
     tasks.extend(patch_gen::generate_repo_patch_tasks());
     tasks.extend(patch_extra_gen::generate_extra_repo_patch_tasks());
@@ -50,8 +52,8 @@ mod tests {
     fn bootstrap_produces_over_200_held_out_tasks_and_valid_seal() {
         let signer = ReceiptSigner::offline_reproducible_default();
         let (catalog, manifest) = bootstrap_observatory_suite("observatory-v1", &signer).unwrap();
-        assert_eq!(catalog.tasks.len(), 398);
-        assert_eq!(manifest.held_out_tasks, 374);
+        assert_eq!(catalog.tasks.len(), 430);
+        assert_eq!(manifest.held_out_tasks, 406);
         assert_eq!(manifest.dev_tasks, 24);
         assert!(manifest.held_out_tasks >= 200);
 

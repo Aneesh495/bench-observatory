@@ -485,6 +485,10 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
     {
         return extra_code;
     }
+    if let Some(sys_code) = crate::local_solver_systems::synthesize_systems_code_candidates(starter)
+    {
+        return sys_code;
+    }
     vec![starter.to_string()]
 }
 
