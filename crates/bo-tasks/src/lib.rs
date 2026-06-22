@@ -7,6 +7,7 @@ pub mod long_context_extra_gen;
 pub mod long_context_gen;
 pub mod patch_extra_gen;
 pub mod patch_gen;
+pub mod patch_systems_gen;
 pub mod retrieval_extra_gen;
 pub mod retrieval_gen;
 pub mod rust_bash_gen;
@@ -24,13 +25,14 @@ pub fn bootstrap_observatory_suite(
     suite_id: impl Into<String>,
     signer: &ReceiptSigner,
 ) -> BoResult<(TaskCatalog, SealedSuiteManifest)> {
-    let mut tasks = Vec::with_capacity(430);
+    let mut tasks = Vec::with_capacity(462);
     tasks.extend(code_gen::generate_code_creation_tasks());
     tasks.extend(code_extra_gen::generate_extra_code_tasks());
     tasks.extend(code_systems_gen::generate_systems_code_tasks());
     tasks.extend(rust_bash_gen::generate_rust_and_bash_tasks());
     tasks.extend(patch_gen::generate_repo_patch_tasks());
     tasks.extend(patch_extra_gen::generate_extra_repo_patch_tasks());
+    tasks.extend(patch_systems_gen::generate_systems_patch_tasks());
     tasks.extend(structured_gen::generate_structured_output_tasks());
     tasks.extend(structured_extra_gen::generate_extra_structured_tasks());
     tasks.extend(retrieval_gen::generate_source_retrieval_tasks());
@@ -52,8 +54,8 @@ mod tests {
     fn bootstrap_produces_over_200_held_out_tasks_and_valid_seal() {
         let signer = ReceiptSigner::offline_reproducible_default();
         let (catalog, manifest) = bootstrap_observatory_suite("observatory-v1", &signer).unwrap();
-        assert_eq!(catalog.tasks.len(), 430);
-        assert_eq!(manifest.held_out_tasks, 406);
+        assert_eq!(catalog.tasks.len(), 462);
+        assert_eq!(manifest.held_out_tasks, 438);
         assert_eq!(manifest.dev_tasks, 24);
         assert!(manifest.held_out_tasks >= 200);
 
@@ -62,7 +64,7 @@ mod tests {
             .iter()
             .filter(|t| t.domain == TaskDomain::RepoPatch && t.split == TaskSplit::HeldOut)
             .count();
-        assert_eq!(patch_held, 86);
+        assert_eq!(patch_held, 118);
 
         catalog.verify_sealed_manifest(&signer).unwrap();
     }
