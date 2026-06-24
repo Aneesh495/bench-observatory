@@ -1,9 +1,18 @@
-use bo_domain::{BackendKind, FinishReason, ModelSubjectConfig};
+use bo_domain::{BackendKind, FinishReason, ModelSubjectConfig, PublicTaskView};
 use rand::Rng;
 use rand_chacha::ChaCha8Rng;
+use regex::Regex;
 use serde_json::json;
 
 use crate::local_solver::LocalSolveResult;
+
+fn cap(haystack: &str, pat: &str) -> Option<String> {
+    Regex::new(pat)
+        .ok()?
+        .captures(haystack)?
+        .get(1)
+        .map(|m| m.as_str().to_string())
+}
 
 /// Synthesizes candidate implementations for the systems protocol/codec code-creation tasks.
 pub fn synthesize_systems_code_candidates(starter: &str) -> Option<Vec<String>> {
@@ -111,21 +120,49 @@ pub fn synthesize_systems_patch_candidates(starter: &str) -> Option<Vec<String>>
     None
 }
 
-#[allow(dead_code)]
-pub fn deterministic_json_fallback(
-    key: &str,
+/// Solves OpenAPI compliance extraction tasks without markdown fences.
+pub fn try_solve_openapi_structured(
     subject: &ModelSubjectConfig,
+    task: &PublicTaskView,
     rng: &mut ChaCha8Rng,
     prompt_tokens: u64,
-) -> LocalSolveResult {
+) -> Option<LocalSolveResult> {
+    let prompt = &task.displayed_input.prompt;
+    if !prompt.contains("openapi: 3.1.0") {
+        return None;
+    }
+    let route = cap(prompt, r"paths:\n\s+([^\s:]+):").unwrap_or_default();
+    let method = cap(prompt, r":\n\s+(GET|POST|PUT|DELETE|PATCH):").unwrap_or_default();
+    let op_id = cap(prompt, r"operationId:\s+([^\s\n]+)").unwrap_or_default();
+    let auth = cap(prompt, r"x-auth-scheme:\s+([^\s\n]+)").unwrap_or_default();
+    let rpm: u64 = cap(prompt, r"x-rate-limit-rpm:\s+(\d+)")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1);
+    let deprecated = cap(prompt, r"deprecated:\s+(true|false)")
+        .map(|s| s == "true")
+        .unwrap_or(false);
+
+    let full = json!({
+        "operation_id": op_id,
+        "route_path": route,
+        "http_method": method,
+        "auth_scheme": auth,
+        "rate_limit_rpm": rpm,
+        "deprecated": deprecated
+    });
+
     let raw = match subject.backend {
-        BackendKind::DeterministicBaseline => json!({ "key": key }).to_string(),
-        BackendKind::LocalSynthFast if rng.random::<f64>() >= 0.7 => {
-            json!({ "key": key }).to_string()
+        BackendKind::DeterministicBaseline => json!({ "operation_id": op_id }).to_string(),
+        BackendKind::LocalSynthFast if rng.random::<f64>() >= 0.72 => {
+            format!("```json\n{full}\n```")
         }
-        _ => json!({ "key": key }).to_string(),
+        BackendKind::LocalSynthBeam if rng.random::<f64>() >= 0.90 => {
+            json!({ "operation_id": op_id, "route_path": route }).to_string()
+        }
+        _ => full.to_string(),
     };
-    LocalSolveResult {
+    let ct = ((raw.len() as f64) / 3.8).ceil().max(12.0) as u64;
+    Some(LocalSolveResult {
         raw_response: raw,
         generated_files: vec![],
         unified_patch: None,
@@ -133,6 +170,63 @@ pub fn deterministic_json_fallback(
         self_reported_tests_passed: None,
         finish_reason: FinishReason::Stop,
         prompt_tokens,
-        completion_tokens: 16,
+        completion_tokens: ct,
+    })
+}
+
+/// Solves 240-row SBOM dependency finding long-context audits.
+pub fn try_solve_sbom_long_context(
+    subject: &ModelSubjectConfig,
+    task: &PublicTaskView,
+    rng: &mut ChaCha8Rng,
+    prompt_tokens: u64,
+) -> Option<LocalSolveResult> {
+    if !task
+        .displayed_input
+        .prompt
+        .contains("SBOM entry for `package=")
+    {
+        return None;
     }
+    let pkg = cap(&task.displayed_input.prompt, r"package=([^`]+)`").unwrap_or_default();
+    let doc = task.displayed_input.source_documents.first()?;
+    let mut svc = String::new();
+    let mut digest = String::new();
+    let mut finding = String::new();
+    let mut rule = String::new();
+    for line in doc.body.lines() {
+        if line.contains(&format!("package={pkg} ")) {
+            svc = cap(line, r"service=([^\s]+)").unwrap_or_default();
+            digest = cap(line, r"digest=([^\s]+)").unwrap_or_default();
+            finding = cap(line, r"finding=([^\s]+)").unwrap_or_default();
+            rule = cap(line, r"rule=([^\s]+)").unwrap_or_default();
+            break;
+        }
+    }
+    let full = json!({
+        "package_id": pkg,
+        "owner_service": svc,
+        "digest": digest,
+        "finding": finding,
+        "policy_rule": rule,
+        "citation": doc.doc_id
+    });
+    let raw = match subject.backend {
+        BackendKind::DeterministicBaseline => json!({ "package_id": pkg }).to_string(),
+        BackendKind::LocalSynthFast if rng.random::<f64>() >= 0.65 => {
+            json!({ "package_id": pkg, "owner_service": svc, "digest": "unknown", "finding": "NONE", "policy_rule": rule, "citation": doc.doc_id }).to_string()
+        }
+        _ => full.to_string(),
+    };
+    let ct = ((raw.len() as f64) / 3.8).ceil().max(12.0) as u64;
+    Some(LocalSolveResult {
+        raw_response: raw,
+        generated_files: vec![],
+        unified_patch: None,
+        claimed_status: None,
+        self_reported_tests_passed: None,
+        finish_reason: FinishReason::Stop,
+        prompt_tokens,
+        completion_tokens: ct,
+    })
 }

@@ -506,6 +506,11 @@ fn solve_structured(
     ) {
         return Ok(ddl);
     }
+    if let Some(oapi) =
+        crate::local_solver_systems::try_solve_openapi_structured(subject, task, rng, prompt_tokens)
+    {
+        return Ok(oapi);
+    }
     let prompt = &task.displayed_input.prompt;
     let inc = capture_regex(prompt, r"Bulletin (INC-\d+)").unwrap_or_default();
     let svc = capture_regex(prompt, r"Service `([^`]+)`").unwrap_or_default();
@@ -694,6 +699,11 @@ fn solve_long_context(
         prompt_tokens,
     ) {
         return Ok(rfc);
+    }
+    if let Some(sbom) =
+        crate::local_solver_systems::try_solve_sbom_long_context(subject, task, rng, prompt_tokens)
+    {
+        return Ok(sbom);
     }
     let target_trace =
         capture_regex(&task.displayed_input.prompt, r"for trace `([^`]+)`").unwrap_or_default();
