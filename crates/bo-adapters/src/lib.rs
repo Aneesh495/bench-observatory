@@ -8,7 +8,9 @@ pub mod local_solver_systems;
 pub mod rate_limiter;
 pub mod receipt;
 pub mod runner;
+pub mod streaming;
 pub mod tokenizer;
+pub mod tool_protocol;
 pub mod trajectory;
 
 pub use agent_loop::{TracebackDiagnostic, parse_test_diagnostic};
@@ -20,7 +22,14 @@ pub use receipt::{
     verify_sampling_receipt,
 };
 pub use runner::execute_subject_on_task;
+pub use streaming::{
+    SseStreamAccumulator, StreamAssemblyResult, StreamDialect, parse_sse_transcript,
+};
 pub use tokenizer::{TokenBreakdown, profile_text_tokens, reference_model_presets};
+pub use tool_protocol::{
+    NormalizedToolCall, ProviderToolDialect, dispatch_tool_call, export_tool_schemas,
+    parse_openai_tool_calls,
+};
 pub use trajectory::{AgentTrajectory, AgentTurnRecord, openai_repo_tool_definitions};
 
 #[cfg(test)]
