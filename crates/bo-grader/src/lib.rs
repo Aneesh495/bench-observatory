@@ -2,7 +2,9 @@ pub mod ast_symbols;
 pub mod complexity;
 pub mod edit_quality;
 pub mod engine;
+pub mod judge_calibration;
 pub mod mutation;
+pub mod mutation_ext;
 pub mod retrieval_grader;
 pub mod rubric;
 pub mod rubric_panel;
@@ -15,7 +17,11 @@ pub use ast_symbols::{
 pub use complexity::{CodeComplexityReport, analyze_code_complexity};
 pub use edit_quality::{TokenEditQualityReport, compute_token_edit_quality, token_levenshtein};
 pub use engine::{grade_submission, sign_verdict, verify_verdict_signature};
+pub use judge_calibration::{RubricHardPassDriftReport, analyze_rubric_hard_pass_drift};
 pub use mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
+pub use mutation_ext::{
+    GeneratedMutant, MutationOperator, adjusted_mutation_kill_rate, generate_language_mutants,
+};
 pub use retrieval_grader::{contains_refusal_signal, grade_retrieval_response};
 pub use rubric::{compute_human_calibration, score_rubric};
 pub use rubric_panel::{MultiJudgePanelAgreement, compute_multi_judge_agreement};
