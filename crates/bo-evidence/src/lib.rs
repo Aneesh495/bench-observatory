@@ -6,6 +6,8 @@ pub mod gate_evaluator;
 pub mod html_report;
 pub mod neg_controls;
 pub mod oracle_verify;
+pub mod portfolio_matrix;
+pub mod recovery;
 pub mod reporter;
 pub mod verifier;
 
@@ -20,6 +22,8 @@ pub use gate_evaluator::evaluate_acceptance_gates;
 pub use html_report::{export_bundle_html_report, render_standalone_html_report};
 pub use neg_controls::run_semantic_negative_controls;
 pub use oracle_verify::{OracleSuiteReport, verify_oracle_suite};
+pub use portfolio_matrix::{CampaignTrendRow, PortfolioMatrixReport, build_portfolio_matrix};
+pub use recovery::{RecoveryReport, audit_and_recover_bundle};
 pub use reporter::{DiagnosticsBundle, build_diagnostics_bundle, export_verdicts_csv};
 pub use verifier::verify_evidence_bundle;
 
