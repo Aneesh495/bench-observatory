@@ -1,3 +1,5 @@
+mod table_fmt;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -7,7 +9,8 @@ use bo_domain::{
     parse_campaign_config_json,
 };
 use bo_evidence::{
-    build_diagnostics_bundle, default_acceptance_config, diff_campaigns, evaluate_acceptance_gates,
+    audit_and_recover_bundle, build_diagnostics_bundle, build_portfolio_matrix,
+    default_acceptance_config, diff_campaigns, evaluate_acceptance_gates,
     export_bundle_html_report, export_verdicts_csv, rejudge_campaign, replay_single_verdict,
     run_campaign, run_hard_patch_demonstration, run_semantic_negative_controls,
     verify_bundle_audit_chain, verify_evidence_bundle, verify_oracle_suite,
@@ -32,7 +35,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Generate and seal the 242-task rights-cleared benchmark suite
+    /// Generate and seal the 534-task rights-cleared benchmark suite
     Bootstrap {
         #[arg(long, default_value = "data/observatory-suite")]
         out_dir: PathBuf,
@@ -63,6 +66,8 @@ enum Commands {
         out_dir: PathBuf,
         #[arg(long, default_value = "local-dev")]
         source_revision: String,
+        #[arg(long, default_value_t = false)]
+        table: bool,
     },
     /// Run the required hard-patch portfolio demonstration and verify it
     Demo {
@@ -73,7 +78,7 @@ enum Commands {
         #[arg(long, default_value = "local-dev")]
         source_revision: String,
     },
-    /// Run the full 220 held-out task campaign across 4 authorized configurations and 3 seeds
+    /// Run the full 510 held-out task campaign across 4 authorized configurations and 3 seeds
     Acceptance {
         #[arg(long, default_value = "data/observatory-suite")]
         suite: PathBuf,
@@ -186,6 +191,22 @@ enum Commands {
     Gates {
         #[arg(long)]
         bundle: PathBuf,
+        #[arg(long, default_value_t = false)]
+        table: bool,
+    },
+    /// Audit and repair truncated JSONL tail lines or checkpoint drift in an evidence bundle
+    Recover {
+        #[arg(long)]
+        bundle: PathBuf,
+        #[arg(long, default_value_t = false)]
+        apply: bool,
+    },
+    /// Summarize longitudinal pass rates and baseline uplift across all evidence campaigns
+    PortfolioMatrix {
+        #[arg(long, default_value = "evidence")]
+        evidence_root: PathBuf,
+        #[arg(long, default_value_t = false)]
+        table: bool,
     },
     /// Start the Observatory HTTP API and Web UI server
     Serve {
@@ -289,6 +310,7 @@ async fn dispatch(cli: Cli) -> BoResult<()> {
             split,
             out_dir,
             source_revision,
+            table,
         } => {
             let catalog = TaskCatalog::load_from_dir(&suite)?;
             let cfg: CampaignConfig = if let Some(cfg_path) = config {
@@ -302,15 +324,19 @@ async fn dispatch(cli: Cli) -> BoResult<()> {
             };
             let (summary, manifest) =
                 run_campaign(&catalog, &cfg, &out_dir, &source_revision, &signer)?;
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&serde_json::json!({
-                    "campaign_id": summary.campaign_id,
-                    "total_executions": summary.total_executions,
-                    "manifest_signature": manifest.signature_hex,
-                }))
-                .unwrap_or_default()
-            );
+            if table {
+                println!("{}", table_fmt::format_campaign_table(&summary));
+            } else {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "campaign_id": summary.campaign_id,
+                        "total_executions": summary.total_executions,
+                        "manifest_signature": manifest.signature_hex,
+                    }))
+                    .unwrap_or_default()
+                );
+            }
         }
         Commands::Demo {
             suite,
@@ -575,14 +601,33 @@ async fn dispatch(cli: Cli) -> BoResult<()> {
             let rep = analyze_paired_power_and_fdr(&summary.paired_comparisons);
             println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
         }
-        Commands::Gates { bundle } => {
+        Commands::Gates { bundle, table } => {
             let rep = evaluate_acceptance_gates(&bundle)?;
-            println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+            if table {
+                println!("{}", table_fmt::format_gates_table(&rep));
+            } else {
+                println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+            }
             if !rep.all_gates_passed {
                 return Err(BoError::VerificationFailed {
                     check: "acceptance_gates".to_string(),
                     detail: format!("{}/{} gates passed", rep.gates_passed, rep.gates_total),
                 });
+            }
+        }
+        Commands::Recover { bundle, apply } => {
+            let rep = audit_and_recover_bundle(&bundle, apply)?;
+            println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+        }
+        Commands::PortfolioMatrix {
+            evidence_root,
+            table,
+        } => {
+            let rep = build_portfolio_matrix(&evidence_root)?;
+            if table {
+                println!("{}", table_fmt::format_portfolio_matrix_table(&rep));
+            } else {
+                println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
             }
         }
         Commands::Serve {

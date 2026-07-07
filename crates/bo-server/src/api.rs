@@ -94,7 +94,15 @@ pub fn build_router(state: ObservatoryState) -> Router {
         .route("/api/campaigns/run", post(run_campaign_handler))
         .route("/api/campaigns/demo", post(run_demo_handler))
         .route("/api/campaigns/diff", get(diff_campaigns_handler))
+        .route(
+            "/api/campaigns/matrix-summary",
+            get(crate::routes_ext::get_portfolio_matrix_handler),
+        )
         .route("/api/campaigns/{id}/bundle", get(get_campaign_bundle))
+        .route(
+            "/api/campaigns/{id}/recover",
+            post(crate::routes_ext::recover_bundle_handler),
+        )
         .route(
             "/api/campaigns/{id}/diagnostics",
             get(get_diagnostics_handler),
