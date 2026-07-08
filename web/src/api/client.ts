@@ -13,6 +13,8 @@ import type {
   LeakageReport,
   NegativeControlReport,
   OciBundleExport,
+  PortfolioMatrixReport,
+  RecoveryReport,
   SandboxSecurityAudit,
   SealedSuiteManifest,
   SubjectSimilarityPair,
@@ -197,5 +199,14 @@ export const observatoryApi = {
   getGates: (id: string) =>
     requestJson<AcceptanceGateReport>(
       `/api/campaigns/${encodeURIComponent(id)}/gates`
+    ),
+
+  getPortfolioMatrix: () =>
+    requestJson<PortfolioMatrixReport>("/api/campaigns/matrix-summary"),
+
+  recoverBundle: (id: string) =>
+    requestJson<RecoveryReport>(
+      `/api/campaigns/${encodeURIComponent(id)}/recover`,
+      { method: "POST" }
     ),
 };

@@ -1,5 +1,6 @@
 import React from "react";
 import type { AcceptanceGateReport } from "../types/observatory";
+import { gatesToCsv, triggerCsvDownload } from "../utils/csvExport";
 
 interface Props {
   gates: AcceptanceGateReport | null;
@@ -23,9 +24,21 @@ export const AcceptanceGatesPanel: React.FC<Props> = ({
               : "Evaluate acceptance gates against the active evidence bundle"}
           </div>
         </div>
-        <button className="btn" disabled={busy} onClick={onRefresh}>
-          Evaluate Gates
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            className="btn"
+            disabled={!gates}
+            onClick={() => {
+              if (!gates) return;
+              triggerCsvDownload(`${gates.campaign_id}-gates.csv`, gatesToCsv(gates));
+            }}
+          >
+            Export CSV
+          </button>
+          <button className="btn" disabled={busy} onClick={onRefresh}>
+            Evaluate Gates
+          </button>
+        </div>
       </div>
       {gates && (
         <table className="data-table">

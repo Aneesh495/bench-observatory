@@ -527,3 +527,34 @@ export interface AcceptanceGateReport {
   gates_total: number;
   gates: GateCheckItem[];
 }
+
+export interface CampaignTrendRow {
+  campaign_dir: string;
+  campaign_id: string;
+  split: string;
+  total_tasks: number;
+  total_executions: number;
+  best_subject: string;
+  best_pass_rate: number;
+  baseline_pass_rate: number;
+  uplift_over_baseline: number;
+  total_false_completions: number;
+  domain_max_pass_rates: Record<string, number>;
+}
+
+export interface PortfolioMatrixReport {
+  evidence_root: string;
+  campaigns_scanned: number;
+  rows: CampaignTrendRow[];
+}
+
+export interface RecoveryReport {
+  bundle_dir: string;
+  valid_executions: number;
+  corrupted_execution_lines: number;
+  valid_verdicts: number;
+  corrupted_verdict_lines: number;
+  missing_verdict_keys: string[];
+  checkpoint_synced: boolean;
+  notes: string[];
+}

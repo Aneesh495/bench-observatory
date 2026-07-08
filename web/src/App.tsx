@@ -12,6 +12,8 @@ import type {
   HealthResponse,
   LeakageReport,
   OciBundleExport,
+  PortfolioMatrixReport,
+  RecoveryReport,
   SandboxSecurityAudit,
   SubjectSimilarityPair,
   SuiteOverview,
@@ -31,7 +33,9 @@ import { CampaignDiffView } from "./views/CampaignDiffView";
 import { SuiteCatalogView } from "./views/SuiteCatalogView";
 import { AuditAndPowerView } from "./views/AuditAndPowerView";
 import { OciAndSandboxView } from "./views/OciAndSandboxView";
+import { PortfolioMatrixView } from "./views/PortfolioMatrixView";
 import { TaskDetailModal } from "./components/TaskDetailModal";
+import { LiveCampaignModal } from "./components/LiveCampaignModal";
 
 type TabId =
   | "overview"
@@ -40,6 +44,7 @@ type TabId =
   | "paired"
   | "diagnostics"
   | "power"
+  | "portfolio"
   | "diff"
   | "catalog"
   | "oci"
@@ -61,6 +66,9 @@ export const App: React.FC = () => {
   const [auditChain, setAuditChain] = useState<AuditChainResponse | null>(null);
   const [similarity, setSimilarity] = useState<SubjectSimilarityPair[]>([]);
   const [gates, setGates] = useState<AcceptanceGateReport | null>(null);
+  const [portfolioMatrix, setPortfolioMatrix] = useState<PortfolioMatrixReport | null>(null);
+  const [recovery, setRecovery] = useState<RecoveryReport | null>(null);
+  const [launchModalOpen, setLaunchModalOpen] = useState(false);
   const [ociExport, setOciExport] = useState<OciBundleExport | null>(null);
   const [selectedTaskDetail, setSelectedTaskDetail] = useState<Record<string, unknown> | null>(null);
   const [diff, setDiff] = useState<CampaignDiffReport | null>(null);
@@ -96,16 +104,18 @@ export const App: React.FC = () => {
   const bootstrapView = useCallback(async () => {
     try {
       setErrorMsg(null);
-      const [h, s, c, p] = await Promise.all([
+      const [h, s, c, p, pm] = await Promise.all([
         observatoryApi.getHealth(),
         observatoryApi.getSuite("all"),
         observatoryApi.listCampaigns(),
         observatoryApi.getSandboxProbes(),
+        observatoryApi.getPortfolioMatrix().catch(() => null),
       ]);
       setHealth(h);
       setSuite(s);
       setCampaigns(c);
       setProbes(p);
+      setPortfolioMatrix(pm);
       if (c.length > 0) {
         const preferred =
           c.find((x) => x.dir_name === "acceptance") ?? c[c.length - 1];
@@ -196,6 +206,9 @@ export const App: React.FC = () => {
           </div>
         </div>
         <div className="topbar-meta">
+          <button className="btn" disabled={busy} onClick={() => setLaunchModalOpen(true)}>
+            Configure Run
+          </button>
           <span className={`pill ${health?.sealed ? "ok" : "warn"}`}>
             {health?.sealed ? "SUITE SEALED" : "UNSEALED"}
           </span>
@@ -225,6 +238,7 @@ export const App: React.FC = () => {
             ["paired", "Paired Comparisons"],
             ["diagnostics", "IRT & Pareto"],
             ["power", "FDR & Audit Chain"],
+            ["portfolio", "Portfolio Matrix"],
             ["diff", "Campaign Diff"],
             ["catalog", "Suite Catalog"],
             ["oci", "OCI & Sandbox"],
@@ -333,6 +347,28 @@ export const App: React.FC = () => {
             busy={busy}
           />
         )}
+        {tab === "portfolio" && (
+          <PortfolioMatrixView
+            matrix={portfolioMatrix}
+            bundle={bundle}
+            recovery={recovery}
+            onRefreshMatrix={() =>
+              withBusy("Refreshing longitudinal portfolio matrix...", async () => {
+                const pm = await observatoryApi.getPortfolioMatrix();
+                setPortfolioMatrix(pm);
+              })
+            }
+            onRecoverActive={() =>
+              withBusy("Auditing & recovering JSONL records...", async () => {
+                if (!activeCampaignDir) return;
+                const rec = await observatoryApi.recoverBundle(activeCampaignDir);
+                setRecovery(rec);
+                await loadCampaign(activeCampaignDir);
+              })
+            }
+            busy={busy}
+          />
+        )}
         {tab === "oci" && (
           <OciAndSandboxView
             tasks={suite?.tasks ?? []}
@@ -430,6 +466,23 @@ export const App: React.FC = () => {
       <TaskDetailModal
         task={selectedTaskDetail}
         onClose={() => setSelectedTaskDetail(null)}
+      />
+      <LiveCampaignModal
+        open={launchModalOpen}
+        busy={busy}
+        onClose={() => setLaunchModalOpen(false)}
+        onLaunch={(split, campaignId) =>
+          void withBusy(`Running ${split} campaign (${campaignId})...`, async () => {
+            const res = await observatoryApi.runCampaign(split, campaignId);
+            const [c, pm] = await Promise.all([
+              observatoryApi.listCampaigns(),
+              observatoryApi.getPortfolioMatrix().catch(() => null),
+            ]);
+            setCampaigns(c);
+            setPortfolioMatrix(pm);
+            await loadCampaign(res.dir_name);
+          })
+        }
       />
     </div>
   );
