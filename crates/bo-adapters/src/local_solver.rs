@@ -489,6 +489,11 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
     {
         return sys_code;
     }
+    if let Some(cc_code) =
+        crate::local_solver_concurrency::synthesize_concurrency_candidates(starter)
+    {
+        return cc_code;
+    }
     vec![starter.to_string()]
 }
 
