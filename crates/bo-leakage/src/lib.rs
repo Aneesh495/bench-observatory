@@ -2,6 +2,7 @@ pub mod alpha_ast;
 pub mod contamination_bank;
 pub mod detector;
 pub mod lsh_index;
+pub mod ngram_contamination;
 
 pub use alpha_ast::{CommonSolutionMatch, alpha_normalize_code, check_common_solution_similarity};
 pub use contamination_bank::{
@@ -12,6 +13,9 @@ pub use detector::{
     compute_shingles_and_minhash, jaccard_similarity, normalize_tokens, solution_similarity,
 };
 pub use lsh_index::{LshCandidatePair, LshLeakageIndex};
+pub use ngram_contamination::{
+    ContainmentAttributionReport, OverlapSpan, compute_ngram_containment, scan_containment_matrix,
+};
 
 #[cfg(test)]
 mod tests {

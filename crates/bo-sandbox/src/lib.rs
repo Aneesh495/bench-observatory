@@ -5,6 +5,7 @@ pub mod oci;
 pub mod oci_bundle;
 pub mod runner;
 pub mod rust_bash_runner;
+pub mod seccomp_profile;
 pub mod static_guard;
 pub mod tools;
 pub mod transcript;
@@ -22,6 +23,10 @@ pub use oci::{OciRuntimeConfig, build_oci_spec, validate_oci_spec};
 pub use oci_bundle::{OciBundleExport, detect_oci_runtime, export_task_oci_bundle};
 pub use runner::execute_in_sandbox;
 pub use rust_bash_runner::{execute_rust_in_sandbox, execute_shell_in_sandbox};
+pub use seccomp_profile::{
+    SandboxEnforcementProfile, SeccompPolicySpec, build_sandbox_enforcement_profile,
+    validate_resource_policy_bounds,
+};
 pub use static_guard::{StaticSecurityFinding, StaticSecurityReport, scan_candidate_security};
 pub use tools::RepoToolExecutor;
 pub use transcript::SandboxTelemetryRecord;
