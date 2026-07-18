@@ -1,5 +1,6 @@
 pub mod calibration;
 pub mod irt;
+pub mod mixed_effects;
 pub mod pareto;
 pub mod power;
 pub mod sequential;
@@ -10,6 +11,7 @@ pub use calibration::{CalibrationBin, SubjectCalibrationSummary, compute_calibra
 pub use irt::{
     IrtDiagnosticReport, SubjectAbilityEstimate, TaskItemParameters, fit_irt_diagnostics,
 };
+pub use mixed_effects::{VarianceDecompositionReport, compute_subject_variance_decomposition};
 pub use pareto::{ParetoPoint, ParetoReport, analyze_pareto_frontier};
 pub use power::{AdjustedPairedTest, analyze_paired_power_and_fdr};
 pub use sequential::{SequentialDecision, evaluate_sequential_sprt};

@@ -1,5 +1,6 @@
 pub mod ast_symbols;
 pub mod complexity;
+pub mod diff_hunk_grader;
 pub mod edit_quality;
 pub mod engine;
 pub mod judge_calibration;
@@ -15,6 +16,7 @@ pub use ast_symbols::{
     ExtractedSymbol, SymbolContractReport, extract_symbols, verify_symbol_contract,
 };
 pub use complexity::{CodeComplexityReport, analyze_code_complexity};
+pub use diff_hunk_grader::{DiffHunkAuditReport, audit_candidate_unified_diff};
 pub use edit_quality::{TokenEditQualityReport, compute_token_edit_quality, token_levenshtein};
 pub use engine::{grade_submission, sign_verdict, verify_verdict_signature};
 pub use judge_calibration::{RubricHardPassDriftReport, analyze_rubric_hard_pass_drift};
