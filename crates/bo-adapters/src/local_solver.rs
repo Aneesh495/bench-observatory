@@ -494,6 +494,11 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
     {
         return cc_code;
     }
+    if let Some(comp_code) =
+        crate::local_solver_compiler::synthesize_compiler_and_state_candidates(starter)
+    {
+        return comp_code;
+    }
     vec![starter.to_string()]
 }
 
@@ -515,6 +520,11 @@ fn solve_structured(
         crate::local_solver_systems::try_solve_openapi_structured(subject, task, rng, prompt_tokens)
     {
         return Ok(oapi);
+    }
+    if let Some(sarif) =
+        crate::local_solver_compiler::try_solve_sarif_structured(subject, task, rng, prompt_tokens)
+    {
+        return Ok(sarif);
     }
     let prompt = &task.displayed_input.prompt;
     let inc = capture_regex(prompt, r"Bulletin (INC-\d+)").unwrap_or_default();
@@ -709,6 +719,11 @@ fn solve_long_context(
         crate::local_solver_systems::try_solve_sbom_long_context(subject, task, rng, prompt_tokens)
     {
         return Ok(sbom);
+    }
+    if let Some(ir) =
+        crate::local_solver_compiler::try_solve_ir_long_context(subject, task, rng, prompt_tokens)
+    {
+        return Ok(ir);
     }
     let target_trace =
         capture_regex(&task.displayed_input.prompt, r"for trace `([^`]+)`").unwrap_or_default();
