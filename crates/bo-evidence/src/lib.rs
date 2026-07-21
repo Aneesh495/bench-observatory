@@ -1,3 +1,4 @@
+pub mod archive_bundle;
 pub mod audit_store;
 pub mod campaign;
 pub mod demo;
@@ -8,9 +9,14 @@ pub mod neg_controls;
 pub mod oracle_verify;
 pub mod portfolio_matrix;
 pub mod recovery;
+pub mod regression_matrix;
 pub mod reporter;
 pub mod verifier;
 
+pub use archive_bundle::{
+    BundleFileChecksum, BundleInventoryManifest, build_bundle_inventory, verify_bundle_sha256sums,
+    write_bundle_sha256sums,
+};
 pub use audit_store::{append_bundle_audit_event, verify_bundle_audit_chain};
 pub use campaign::{
     CampaignCheckpoint, default_acceptance_config, file_sha256, read_jsonl, rejudge_campaign,
@@ -24,6 +30,10 @@ pub use neg_controls::run_semantic_negative_controls;
 pub use oracle_verify::{OracleSuiteReport, verify_oracle_suite};
 pub use portfolio_matrix::{CampaignTrendRow, PortfolioMatrixReport, build_portfolio_matrix};
 pub use recovery::{RecoveryReport, audit_and_recover_bundle};
+pub use regression_matrix::{
+    StabilityMatrixReport, SubjectStabilitySummary, TaskStabilityCell, TaskStabilityClass,
+    build_stability_matrix,
+};
 pub use reporter::{DiagnosticsBundle, build_diagnostics_bundle, export_verdicts_csv};
 pub use verifier::verify_evidence_bundle;
 

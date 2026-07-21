@@ -138,6 +138,14 @@ pub fn build_router(state: ObservatoryState) -> Router {
             "/api/campaigns/{id}/gates",
             get(crate::routes_ext::get_gates_handler),
         )
+        .route(
+            "/api/campaigns/{id}/stability",
+            get(crate::routes_ext::get_stability_matrix_handler),
+        )
+        .route(
+            "/api/campaigns/{id}/variance",
+            get(crate::routes_ext::get_variance_anova_handler),
+        )
         .with_state(state.clone())
         .layer(CorsLayer::permissive());
 

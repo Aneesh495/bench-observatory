@@ -1,3 +1,4 @@
+mod batch_cmd;
 mod table_fmt;
 
 use std::fs;
@@ -207,6 +208,30 @@ enum Commands {
         evidence_root: PathBuf,
         #[arg(long, default_value_t = false)]
         table: bool,
+    },
+    /// Classify every (subject, task) across repeated seeds into AlwaysPass/SeedFlaky/FalseCompletionTrap
+    StabilityMatrix {
+        #[arg(long)]
+        bundle: PathBuf,
+    },
+    /// Compute random-effects ANOVA variance decomposition (between-task vs within-seed ICC)
+    VarianceAnova {
+        #[arg(long)]
+        bundle: PathBuf,
+    },
+    /// Write or verify BUNDLE_SHA256SUMS.txt across top-level bundle artifacts
+    BundleChecksums {
+        #[arg(long)]
+        bundle: PathBuf,
+        #[arg(long, default_value_t = false)]
+        verify: bool,
+    },
+    /// Scan dev vs held_out suites for exact normalized 5-gram containment overlap
+    ContainmentScan {
+        #[arg(long, default_value = "data/observatory-suite")]
+        suite: PathBuf,
+        #[arg(long, default_value_t = 0.65)]
+        min_containment: f64,
     },
     /// Start the Observatory HTTP API and Web UI server
     Serve {
@@ -629,6 +654,21 @@ async fn dispatch(cli: Cli) -> BoResult<()> {
             } else {
                 println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
             }
+        }
+        Commands::StabilityMatrix { bundle } => {
+            batch_cmd::run_stability_matrix_cmd(&bundle)?;
+        }
+        Commands::VarianceAnova { bundle } => {
+            batch_cmd::run_variance_anova_cmd(&bundle)?;
+        }
+        Commands::BundleChecksums { bundle, verify } => {
+            batch_cmd::run_bundle_checksums_cmd(&bundle, verify)?;
+        }
+        Commands::ContainmentScan {
+            suite,
+            min_containment,
+        } => {
+            batch_cmd::run_containment_scan_cmd(&suite, min_containment)?;
         }
         Commands::Serve {
             suite,

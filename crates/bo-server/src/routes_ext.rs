@@ -1,13 +1,19 @@
 use axum::Json;
 use axum::extract::{Path as AxumPath, State};
-use bo_domain::{AcceptanceGateReport, AuditChainEntry, BoError, CampaignSummary, ExecutionRecord};
+use bo_domain::{
+    AcceptanceGateReport, AuditChainEntry, BoError, CampaignSummary, ExecutionRecord,
+    GradingVerdict,
+};
 use bo_evidence::{
-    PortfolioMatrixReport, RecoveryReport, audit_and_recover_bundle, build_portfolio_matrix,
-    evaluate_acceptance_gates, read_jsonl,
+    PortfolioMatrixReport, RecoveryReport, StabilityMatrixReport, audit_and_recover_bundle,
+    build_portfolio_matrix, build_stability_matrix, evaluate_acceptance_gates, read_jsonl,
 };
 use bo_leakage::{SubjectSimilarityPair, cross_subject_solution_similarity};
 use bo_sandbox::{OciBundleExport, export_task_oci_bundle};
-use bo_stats::{AdjustedPairedTest, analyze_paired_power_and_fdr};
+use bo_stats::{
+    AdjustedPairedTest, VarianceDecompositionReport, analyze_paired_power_and_fdr,
+    compute_subject_variance_decomposition,
+};
 use serde::Serialize;
 
 use crate::api::{ApiError, ObservatoryState, resolve_bundle_dir_pub};
@@ -137,5 +143,36 @@ pub async fn recover_bundle_handler(
             field: "join".to_string(),
             message: e.to_string(),
         })??;
+    Ok(Json(rep))
+}
+
+pub async fn get_stability_matrix_handler(
+    State(state): State<ObservatoryState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<StabilityMatrixReport>, ApiError> {
+    let dir = resolve_bundle_dir_pub(&state.evidence_root, &id)?;
+    let verdicts: Vec<GradingVerdict> = read_jsonl(&dir.join("verdicts.jsonl"))?;
+    let rep = tokio::task::spawn_blocking(move || build_stability_matrix(&id, &verdicts))
+        .await
+        .map_err(|e| BoError::Validation {
+            field: "join".to_string(),
+            message: e.to_string(),
+        })?;
+    Ok(Json(rep))
+}
+
+pub async fn get_variance_anova_handler(
+    State(state): State<ObservatoryState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<Vec<VarianceDecompositionReport>>, ApiError> {
+    let dir = resolve_bundle_dir_pub(&state.evidence_root, &id)?;
+    let verdicts: Vec<GradingVerdict> = read_jsonl(&dir.join("verdicts.jsonl"))?;
+    let rep =
+        tokio::task::spawn_blocking(move || compute_subject_variance_decomposition(&verdicts))
+            .await
+            .map_err(|e| BoError::Validation {
+                field: "join".to_string(),
+                message: e.to_string(),
+            })?;
     Ok(Json(rep))
 }
