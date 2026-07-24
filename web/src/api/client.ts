@@ -17,10 +17,12 @@ import type {
   RecoveryReport,
   SandboxSecurityAudit,
   SealedSuiteManifest,
+  StabilityMatrixReport,
   SubjectSimilarityPair,
   SuiteOverview,
   TaskDomain,
   TaskSubjectMatrix,
+  VarianceDecompositionReport,
   VerdictStatus,
   VerdictWithExecution,
   VerificationReport,
@@ -208,5 +210,15 @@ export const observatoryApi = {
     requestJson<RecoveryReport>(
       `/api/campaigns/${encodeURIComponent(id)}/recover`,
       { method: "POST" }
+    ),
+
+  getStabilityMatrix: (id: string) =>
+    requestJson<StabilityMatrixReport>(
+      `/api/campaigns/${encodeURIComponent(id)}/stability`
+    ),
+
+  getVarianceAnova: (id: string) =>
+    requestJson<VarianceDecompositionReport[]>(
+      `/api/campaigns/${encodeURIComponent(id)}/variance`
     ),
 };

@@ -15,10 +15,12 @@ import type {
   PortfolioMatrixReport,
   RecoveryReport,
   SandboxSecurityAudit,
+  StabilityMatrixReport,
   SubjectSimilarityPair,
   SuiteOverview,
   TaskDomain,
   TaskSubjectMatrix,
+  VarianceDecompositionReport,
   VerdictStatus,
   VerdictWithExecution,
 } from "./types/observatory";
@@ -34,6 +36,7 @@ import { SuiteCatalogView } from "./views/SuiteCatalogView";
 import { AuditAndPowerView } from "./views/AuditAndPowerView";
 import { OciAndSandboxView } from "./views/OciAndSandboxView";
 import { PortfolioMatrixView } from "./views/PortfolioMatrixView";
+import { TelemetrySummaryView } from "./views/TelemetrySummaryView";
 import { TaskDetailModal } from "./components/TaskDetailModal";
 import { LiveCampaignModal } from "./components/LiveCampaignModal";
 
@@ -44,6 +47,7 @@ type TabId =
   | "paired"
   | "diagnostics"
   | "power"
+  | "telemetry"
   | "portfolio"
   | "diff"
   | "catalog"
@@ -67,6 +71,8 @@ export const App: React.FC = () => {
   const [similarity, setSimilarity] = useState<SubjectSimilarityPair[]>([]);
   const [gates, setGates] = useState<AcceptanceGateReport | null>(null);
   const [portfolioMatrix, setPortfolioMatrix] = useState<PortfolioMatrixReport | null>(null);
+  const [stabilityMatrix, setStabilityMatrix] = useState<StabilityMatrixReport | null>(null);
+  const [varianceAnova, setVarianceAnova] = useState<VarianceDecompositionReport[]>([]);
   const [recovery, setRecovery] = useState<RecoveryReport | null>(null);
   const [launchModalOpen, setLaunchModalOpen] = useState(false);
   const [ociExport, setOciExport] = useState<OciBundleExport | null>(null);
@@ -81,7 +87,7 @@ export const App: React.FC = () => {
   const loadCampaign = useCallback(async (dirName: string) => {
     if (!dirName) return;
     setActiveCampaignDir(dirName);
-    const [b, v, d, m, p, ac, sim, g] = await Promise.all([
+    const [b, v, d, m, p, ac, sim, g, st, va] = await Promise.all([
       observatoryApi.getCampaignBundle(dirName),
       observatoryApi.getCampaignVerdicts(dirName, { limit: 150 }),
       observatoryApi.getDiagnostics(dirName).catch(() => null),
@@ -90,6 +96,8 @@ export const App: React.FC = () => {
       observatoryApi.getAuditChain(dirName).catch(() => null),
       observatoryApi.getSimilarity(dirName).catch(() => []),
       observatoryApi.getGates(dirName).catch(() => null),
+      observatoryApi.getStabilityMatrix(dirName).catch(() => null),
+      observatoryApi.getVarianceAnova(dirName).catch(() => []),
     ]);
     setBundle(b);
     setVerdicts(v);
@@ -99,6 +107,8 @@ export const App: React.FC = () => {
     setAuditChain(ac);
     setSimilarity(sim);
     setGates(g);
+    setStabilityMatrix(st);
+    setVarianceAnova(va);
   }, []);
 
   const bootstrapView = useCallback(async () => {
@@ -238,6 +248,7 @@ export const App: React.FC = () => {
             ["paired", "Paired Comparisons"],
             ["diagnostics", "IRT & Pareto"],
             ["power", "FDR & Audit Chain"],
+            ["telemetry", "Stability & ANOVA"],
             ["portfolio", "Portfolio Matrix"],
             ["diff", "Campaign Diff"],
             ["catalog", "Suite Catalog"],
@@ -342,6 +353,26 @@ export const App: React.FC = () => {
                 setAuditChain(ac);
                 setSimilarity(sim);
                 setGates(g);
+              })
+            }
+            busy={busy}
+          />
+        )}
+        {tab === "telemetry" && (
+          <TelemetrySummaryView
+            bundle={bundle}
+            stability={stabilityMatrix}
+            variance={varianceAnova}
+            verdicts={verdicts}
+            onRefresh={() =>
+              withBusy("Recomputing task stability and variance ANOVA...", async () => {
+                if (!activeCampaignDir) return;
+                const [st, va] = await Promise.all([
+                  observatoryApi.getStabilityMatrix(activeCampaignDir),
+                  observatoryApi.getVarianceAnova(activeCampaignDir),
+                ]);
+                setStabilityMatrix(st);
+                setVarianceAnova(va);
               })
             }
             busy={busy}

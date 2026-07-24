@@ -558,3 +558,41 @@ export interface RecoveryReport {
   checkpoint_synced: boolean;
   notes: string[];
 }
+
+export interface TaskStabilityCell {
+  subject_id: string;
+  task_id: string;
+  domain: TaskDomain;
+  stability: "always_pass" | "always_fail" | "seed_flaky" | "false_completion_trap";
+  seeds_evaluated: number;
+  seeds_passed: number;
+  false_completion_seeds: number;
+}
+
+export interface SubjectStabilitySummary {
+  subject_id: string;
+  total_tasks: number;
+  always_pass: number;
+  always_fail: number;
+  seed_flaky: number;
+  false_completion_trap: number;
+  flakiness_rate: number;
+}
+
+export interface StabilityMatrixReport {
+  campaign_id: string;
+  subject_summaries: SubjectStabilitySummary[];
+  notable_cells: TaskStabilityCell[];
+}
+
+export interface VarianceDecompositionReport {
+  subject_id: string;
+  task_clusters: number;
+  total_observations: number;
+  grand_mean: number;
+  between_task_variance: number;
+  within_task_seed_variance: number;
+  intraclass_correlation_icc: number;
+  flaky_task_count: number;
+  per_domain_icc: Record<string, number>;
+}
