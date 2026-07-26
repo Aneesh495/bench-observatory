@@ -1,4 +1,5 @@
 pub mod calibration;
+pub mod cost_pareto;
 pub mod irt;
 pub mod mixed_effects;
 pub mod pareto;
@@ -8,6 +9,7 @@ pub mod stats;
 pub mod stratified;
 
 pub use calibration::{CalibrationBin, SubjectCalibrationSummary, compute_calibration_report};
+pub use cost_pareto::{ParetoEfficiencyRow, evaluate_pareto_efficiency};
 pub use irt::{
     IrtDiagnosticReport, SubjectAbilityEstimate, TaskItemParameters, fit_irt_diagnostics,
 };

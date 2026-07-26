@@ -6,6 +6,7 @@ pub mod engine;
 pub mod judge_calibration;
 pub mod mutation;
 pub mod mutation_ext;
+pub mod property_checker;
 pub mod retrieval_grader;
 pub mod rubric;
 pub mod rubric_panel;
@@ -24,6 +25,7 @@ pub use mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
 pub use mutation_ext::{
     GeneratedMutant, MutationOperator, adjusted_mutation_kill_rate, generate_language_mutants,
 };
+pub use property_checker::{PropertyCheckSummary, check_output_invariants};
 pub use retrieval_grader::{contains_refusal_signal, grade_retrieval_response};
 pub use rubric::{compute_human_calibration, score_rubric};
 pub use rubric_panel::{MultiJudgePanelAgreement, compute_multi_judge_agreement};

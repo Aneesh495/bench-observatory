@@ -1,5 +1,6 @@
 pub mod agent_loop;
 pub mod cache;
+pub mod cost_model;
 pub mod http_adapters;
 pub mod local_solver;
 pub mod local_solver_compiler;
@@ -17,6 +18,7 @@ pub mod trajectory;
 
 pub use agent_loop::{TracebackDiagnostic, parse_test_diagnostic};
 pub use cache::{CachedSampleEntry, SamplingCache, SamplingCacheKey, cache_path_for};
+pub use cost_model::{SubjectCostLedger, compute_subject_cost_ledger};
 pub use http_adapters::{AdapterCallOutput, call_external_backend};
 pub use rate_limiter::AdapterRateLimiter;
 pub use receipt::{

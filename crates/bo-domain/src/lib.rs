@@ -5,6 +5,7 @@ pub mod evidence;
 pub mod execution;
 pub mod grading;
 pub mod hashing;
+pub mod provenance;
 pub mod report_schema;
 pub mod task;
 
@@ -30,6 +31,10 @@ pub use grading::{
 pub use hashing::{
     ReceiptSigner, canonical_json_string, canonical_sha256, canonicalize_json_value,
     merkle_root_hex, sha256_bytes, sha256_str,
+};
+pub use provenance::{
+    MerkleInclusionProof, MerkleProofStep, build_merkle_inclusion_proof,
+    verify_merkle_inclusion_proof,
 };
 pub use report_schema::{AcceptanceGateReport, GateCheckItem};
 pub use task::{
