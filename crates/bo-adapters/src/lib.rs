@@ -7,6 +7,7 @@ pub mod local_solver_compiler;
 pub mod local_solver_concurrency;
 pub mod local_solver_ext;
 pub mod local_solver_extra_domains;
+pub mod local_solver_network;
 pub mod local_solver_systems;
 pub mod rate_limiter;
 pub mod receipt;
@@ -93,8 +94,33 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         let handle = std::thread::spawn(move || {
             if let Ok((mut stream, _)) = listener.accept() {
-                let mut buf = [0u8; 4096];
-                let _ = stream.read(&mut buf);
+                let mut req_buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                let mut hdr_end = None;
+                let mut content_len = 0usize;
+                while let Ok(n) = stream.read(&mut chunk) {
+                    if n == 0 {
+                        break;
+                    }
+                    req_buf.extend_from_slice(&chunk[..n]);
+                    if hdr_end.is_none() {
+                        if let Some(pos) = req_buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                            let end = pos + 4;
+                            hdr_end = Some(end);
+                            let hdr_str = String::from_utf8_lossy(&req_buf[..end]).to_lowercase();
+                            for line in hdr_str.lines() {
+                                if let Some(v) = line.strip_prefix("content-length:") {
+                                    content_len = v.trim().parse().unwrap_or(0);
+                                }
+                            }
+                        }
+                    }
+                    if let Some(end) = hdr_end {
+                        if req_buf.len() >= end + content_len {
+                            break;
+                        }
+                    }
+                }
                 let body = r#"{"choices":[{"message":{"content":"{\"ok\":true}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":42,"completion_tokens":7}}"#;
                 let resp = format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -102,6 +128,8 @@ mod tests {
                     body
                 );
                 let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+                let _ = stream.shutdown(std::net::Shutdown::Write);
             }
         });
 
