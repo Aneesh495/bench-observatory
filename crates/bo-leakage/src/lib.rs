@@ -1,5 +1,6 @@
 pub mod alpha_ast;
 pub mod contamination_bank;
+pub mod cross_split_audit;
 pub mod detector;
 pub mod lsh_index;
 pub mod ngram_contamination;
@@ -8,6 +9,7 @@ pub use alpha_ast::{CommonSolutionMatch, alpha_normalize_code, check_common_solu
 pub use contamination_bank::{
     SubjectSimilarityPair, baseline_contamination_corpus, cross_subject_solution_similarity,
 };
+pub use cross_split_audit::{DomainSplitCount, SplitParityReport, audit_cross_split_balance};
 pub use detector::{
     ContaminationCorpusEntry, ShingleFingerprint, audit_suite_leakage,
     compute_shingles_and_minhash, jaccard_similarity, normalize_tokens, solution_similarity,

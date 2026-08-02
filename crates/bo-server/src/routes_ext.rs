@@ -5,8 +5,9 @@ use bo_domain::{
     GradingVerdict,
 };
 use bo_evidence::{
-    PortfolioMatrixReport, RecoveryReport, StabilityMatrixReport, audit_and_recover_bundle,
-    build_portfolio_matrix, build_stability_matrix, evaluate_acceptance_gates, read_jsonl,
+    PortfolioMatrixReport, RecoveryReport, StabilityMatrixReport, SubjectCapabilityProfile,
+    audit_and_recover_bundle, build_portfolio_matrix, build_stability_matrix,
+    build_subject_capability_profiles, evaluate_acceptance_gates, read_jsonl,
 };
 use bo_leakage::{SubjectSimilarityPair, cross_subject_solution_similarity};
 use bo_sandbox::{OciBundleExport, export_task_oci_bundle};
@@ -174,5 +175,20 @@ pub async fn get_variance_anova_handler(
                 field: "join".to_string(),
                 message: e.to_string(),
             })?;
+    Ok(Json(rep))
+}
+
+pub async fn get_subject_profiles_handler(
+    State(state): State<ObservatoryState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<Vec<SubjectCapabilityProfile>>, ApiError> {
+    let dir = resolve_bundle_dir_pub(&state.evidence_root, &id)?;
+    let verdicts: Vec<GradingVerdict> = read_jsonl(&dir.join("verdicts.jsonl"))?;
+    let rep = tokio::task::spawn_blocking(move || build_subject_capability_profiles(&verdicts))
+        .await
+        .map_err(|e| BoError::Validation {
+            field: "join".to_string(),
+            message: e.to_string(),
+        })?;
     Ok(Json(rep))
 }

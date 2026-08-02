@@ -1,3 +1,4 @@
+pub mod cgroup_budget;
 pub mod diff_engine;
 pub mod env_audit;
 pub mod fixtures;
@@ -11,6 +12,7 @@ pub mod tools;
 pub mod transcript;
 pub mod workspace;
 
+pub use cgroup_budget::{ResourceHeadroomReport, analyze_sandbox_headroom};
 pub use diff_engine::{
     DiffHunk, DiffLine, DiffMetrics, FilePatch, apply_file_patches, parse_unified_diff,
     render_line_diff,

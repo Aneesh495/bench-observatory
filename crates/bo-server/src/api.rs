@@ -146,6 +146,10 @@ pub fn build_router(state: ObservatoryState) -> Router {
             "/api/campaigns/{id}/variance",
             get(crate::routes_ext::get_variance_anova_handler),
         )
+        .route(
+            "/api/campaigns/{id}/profiles",
+            get(crate::routes_ext::get_subject_profiles_handler),
+        )
         .with_state(state.clone())
         .layer(CorsLayer::permissive());
 

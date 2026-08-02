@@ -11,6 +11,7 @@ pub mod portfolio_matrix;
 pub mod recovery;
 pub mod regression_matrix;
 pub mod reporter;
+pub mod subject_profile;
 pub mod verifier;
 
 pub use archive_bundle::{
@@ -35,6 +36,9 @@ pub use regression_matrix::{
     build_stability_matrix,
 };
 pub use reporter::{DiagnosticsBundle, build_diagnostics_bundle, export_verdicts_csv};
+pub use subject_profile::{
+    LatencyQuantiles, RefusalMetrics, SubjectCapabilityProfile, build_subject_capability_profiles,
+};
 pub use verifier::verify_evidence_bundle;
 
 #[cfg(test)]
