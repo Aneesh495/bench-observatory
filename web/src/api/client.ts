@@ -18,6 +18,7 @@ import type {
   SandboxSecurityAudit,
   SealedSuiteManifest,
   StabilityMatrixReport,
+  SubjectCapabilityProfile,
   SubjectSimilarityPair,
   SuiteOverview,
   TaskDomain,
@@ -220,5 +221,10 @@ export const observatoryApi = {
   getVarianceAnova: (id: string) =>
     requestJson<VarianceDecompositionReport[]>(
       `/api/campaigns/${encodeURIComponent(id)}/variance`
+    ),
+
+  getSubjectProfiles: (id: string) =>
+    requestJson<SubjectCapabilityProfile[]>(
+      `/api/campaigns/${encodeURIComponent(id)}/profiles`
     ),
 };

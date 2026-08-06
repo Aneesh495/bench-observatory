@@ -596,3 +596,32 @@ export interface VarianceDecompositionReport {
   flaky_task_count: number;
   per_domain_icc: Record<string, number>;
 }
+
+export interface LatencyQuantiles {
+  p50_ms: number;
+  p90_ms: number;
+  p95_ms: number;
+  p99_ms: number;
+  max_ms: number;
+}
+
+export interface RefusalMetrics {
+  expected_refusal_correct: number;
+  false_refusal: number;
+  missed_refusal: number;
+  precision: number;
+  recall: number;
+  f1: number;
+}
+
+export interface SubjectCapabilityProfile {
+  subject_id: string;
+  model_version: string;
+  total_verdicts: number;
+  latency: LatencyQuantiles;
+  refusal: RefusalMetrics;
+  top_error_categories: Record<string, number>;
+  strongest_domain: TaskDomain | null;
+  weakest_domain: TaskDomain | null;
+  domain_pass_rates: Record<string, number>;
+}

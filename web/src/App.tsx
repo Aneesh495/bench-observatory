@@ -16,6 +16,7 @@ import type {
   RecoveryReport,
   SandboxSecurityAudit,
   StabilityMatrixReport,
+  SubjectCapabilityProfile,
   SubjectSimilarityPair,
   SuiteOverview,
   TaskDomain,
@@ -36,6 +37,7 @@ import { SuiteCatalogView } from "./views/SuiteCatalogView";
 import { AuditAndPowerView } from "./views/AuditAndPowerView";
 import { OciAndSandboxView } from "./views/OciAndSandboxView";
 import { PortfolioMatrixView } from "./views/PortfolioMatrixView";
+import { SubjectProfilesView } from "./views/SubjectProfilesView";
 import { TelemetrySummaryView } from "./views/TelemetrySummaryView";
 import { TaskDetailModal } from "./components/TaskDetailModal";
 import { LiveCampaignModal } from "./components/LiveCampaignModal";
@@ -48,6 +50,7 @@ type TabId =
   | "diagnostics"
   | "power"
   | "telemetry"
+  | "profiles"
   | "portfolio"
   | "diff"
   | "catalog"
@@ -73,6 +76,7 @@ export const App: React.FC = () => {
   const [portfolioMatrix, setPortfolioMatrix] = useState<PortfolioMatrixReport | null>(null);
   const [stabilityMatrix, setStabilityMatrix] = useState<StabilityMatrixReport | null>(null);
   const [varianceAnova, setVarianceAnova] = useState<VarianceDecompositionReport[]>([]);
+  const [subjectProfiles, setSubjectProfiles] = useState<SubjectCapabilityProfile[]>([]);
   const [recovery, setRecovery] = useState<RecoveryReport | null>(null);
   const [launchModalOpen, setLaunchModalOpen] = useState(false);
   const [ociExport, setOciExport] = useState<OciBundleExport | null>(null);
@@ -87,7 +91,7 @@ export const App: React.FC = () => {
   const loadCampaign = useCallback(async (dirName: string) => {
     if (!dirName) return;
     setActiveCampaignDir(dirName);
-    const [b, v, d, m, p, ac, sim, g, st, va] = await Promise.all([
+    const [b, v, d, m, p, ac, sim, g, st, va, pr] = await Promise.all([
       observatoryApi.getCampaignBundle(dirName),
       observatoryApi.getCampaignVerdicts(dirName, { limit: 150 }),
       observatoryApi.getDiagnostics(dirName).catch(() => null),
@@ -98,6 +102,7 @@ export const App: React.FC = () => {
       observatoryApi.getGates(dirName).catch(() => null),
       observatoryApi.getStabilityMatrix(dirName).catch(() => null),
       observatoryApi.getVarianceAnova(dirName).catch(() => []),
+      observatoryApi.getSubjectProfiles(dirName).catch(() => []),
     ]);
     setBundle(b);
     setVerdicts(v);
@@ -109,6 +114,7 @@ export const App: React.FC = () => {
     setGates(g);
     setStabilityMatrix(st);
     setVarianceAnova(va);
+    setSubjectProfiles(pr);
   }, []);
 
   const bootstrapView = useCallback(async () => {
@@ -249,6 +255,7 @@ export const App: React.FC = () => {
             ["diagnostics", "IRT & Pareto"],
             ["power", "FDR & Audit Chain"],
             ["telemetry", "Stability & ANOVA"],
+            ["profiles", "Capability Profiles"],
             ["portfolio", "Portfolio Matrix"],
             ["diff", "Campaign Diff"],
             ["catalog", "Suite Catalog"],
@@ -373,6 +380,20 @@ export const App: React.FC = () => {
                 ]);
                 setStabilityMatrix(st);
                 setVarianceAnova(va);
+              })
+            }
+            busy={busy}
+          />
+        )}
+        {tab === "profiles" && (
+          <SubjectProfilesView
+            profiles={subjectProfiles}
+            manifest={bundle?.manifest ?? null}
+            onRefresh={() =>
+              withBusy("Refreshing capability profiles & provenance...", async () => {
+                if (!activeCampaignDir) return;
+                const pr = await observatoryApi.getSubjectProfiles(activeCampaignDir);
+                setSubjectProfiles(pr);
               })
             }
             busy={busy}
