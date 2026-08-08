@@ -8,6 +8,7 @@ pub mod local_solver_concurrency;
 pub mod local_solver_ext;
 pub mod local_solver_extra_domains;
 pub mod local_solver_network;
+pub mod local_solver_storage;
 pub mod local_solver_systems;
 pub mod rate_limiter;
 pub mod receipt;

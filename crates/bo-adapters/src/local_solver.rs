@@ -502,6 +502,9 @@ fn synthesize_code_candidates(prompt: &str, starter: &str) -> Vec<String> {
     if let Some(net_code) = crate::local_solver_network::synthesize_network_candidates(starter) {
         return net_code;
     }
+    if let Some(st_code) = crate::local_solver_storage::synthesize_storage_candidates(starter) {
+        return st_code;
+    }
     vec![starter.to_string()]
 }
 
