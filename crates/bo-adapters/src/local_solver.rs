@@ -532,6 +532,11 @@ fn solve_structured(
     {
         return Ok(sarif);
     }
+    if let Some(iam) =
+        crate::local_solver_policy::try_solve_iam_structured(subject, task, rng, prompt_tokens)
+    {
+        return Ok(iam);
+    }
     let prompt = &task.displayed_input.prompt;
     let inc = capture_regex(prompt, r"Bulletin (INC-\d+)").unwrap_or_default();
     let svc = capture_regex(prompt, r"Service `([^`]+)`").unwrap_or_default();
@@ -730,6 +735,14 @@ fn solve_long_context(
         crate::local_solver_compiler::try_solve_ir_long_context(subject, task, rng, prompt_tokens)
     {
         return Ok(ir);
+    }
+    if let Some(sec) = crate::local_solver_policy::try_solve_seccomp_long_context(
+        subject,
+        task,
+        rng,
+        prompt_tokens,
+    ) {
+        return Ok(sec);
     }
     let target_trace =
         capture_regex(&task.displayed_input.prompt, r"for trace `([^`]+)`").unwrap_or_default();

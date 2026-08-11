@@ -7,6 +7,7 @@ pub mod code_network_gen;
 pub mod code_storage_gen;
 pub mod code_systems_gen;
 pub mod importers;
+pub mod long_context_audit_gen;
 pub mod long_context_code_gen;
 pub mod long_context_extra_gen;
 pub mod long_context_gen;
@@ -26,6 +27,7 @@ pub mod rust_bash_gen;
 pub mod structured_extra_gen;
 pub mod structured_gen;
 pub mod structured_openapi_gen;
+pub mod structured_policy_gen;
 pub mod structured_sarif_gen;
 
 use bo_domain::{BoResult, ReceiptSigner, SealedSuiteManifest};
@@ -39,7 +41,7 @@ pub fn bootstrap_observatory_suite(
     suite_id: impl Into<String>,
     signer: &ReceiptSigner,
 ) -> BoResult<(TaskCatalog, SealedSuiteManifest)> {
-    let mut tasks = Vec::with_capacity(854);
+    let mut tasks = Vec::with_capacity(902);
     tasks.extend(code_gen::generate_code_creation_tasks());
     tasks.extend(code_extra_gen::generate_extra_code_tasks());
     tasks.extend(code_systems_gen::generate_systems_code_tasks());
@@ -59,6 +61,7 @@ pub fn bootstrap_observatory_suite(
     tasks.extend(structured_extra_gen::generate_extra_structured_tasks());
     tasks.extend(structured_openapi_gen::generate_openapi_structured_tasks());
     tasks.extend(structured_sarif_gen::generate_sarif_structured_tasks());
+    tasks.extend(structured_policy_gen::generate_iam_policy_structured_tasks());
     tasks.extend(retrieval_gen::generate_source_retrieval_tasks());
     tasks.extend(retrieval_extra_gen::generate_extra_retrieval_tasks());
     tasks.extend(retrieval_advisory_gen::generate_advisory_retrieval_tasks());
@@ -67,6 +70,7 @@ pub fn bootstrap_observatory_suite(
     tasks.extend(long_context_extra_gen::generate_extra_long_context_tasks());
     tasks.extend(long_context_code_gen::generate_codebase_long_context_tasks());
     tasks.extend(long_context_ir_gen::generate_ir_long_context_tasks());
+    tasks.extend(long_context_audit_gen::generate_syscall_audit_long_context_tasks());
 
     let mut catalog = TaskCatalog::new(suite_id, tasks)?;
     let manifest = catalog.seal_suite(signer)?;
@@ -82,8 +86,8 @@ mod tests {
     fn bootstrap_produces_over_200_held_out_tasks_and_valid_seal() {
         let signer = ReceiptSigner::offline_reproducible_default();
         let (catalog, manifest) = bootstrap_observatory_suite("observatory-v1", &signer).unwrap();
-        assert_eq!(catalog.tasks.len(), 854);
-        assert_eq!(manifest.held_out_tasks, 830);
+        assert_eq!(catalog.tasks.len(), 902);
+        assert_eq!(manifest.held_out_tasks, 878);
         assert_eq!(manifest.dev_tasks, 24);
         assert!(manifest.held_out_tasks >= 200);
 
