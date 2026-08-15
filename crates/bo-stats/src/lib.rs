@@ -1,3 +1,4 @@
+pub mod bootstrap_diff;
 pub mod calibration;
 pub mod cost_pareto;
 pub mod irt;
@@ -8,6 +9,7 @@ pub mod sequential;
 pub mod stats;
 pub mod stratified;
 
+pub use bootstrap_diff::{PairedEffectSizeReport, compute_paired_effect_size};
 pub use calibration::{CalibrationBin, SubjectCalibrationSummary, compute_calibration_report};
 pub use cost_pareto::{ParetoEfficiencyRow, evaluate_pareto_efficiency};
 pub use irt::{

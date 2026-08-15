@@ -4,7 +4,9 @@ import type {
   SubjectCapabilityProfile,
 } from "../types/observatory";
 import { SubjectRadarCompareChart } from "../charts/SubjectRadarCompareChart";
+import { SubjectErrorMixChart } from "../charts/SubjectErrorMixChart";
 import { ProvenanceProofDrawer } from "../components/ProvenanceProofDrawer";
+import { ErrorTaxonomyCard } from "../components/ErrorTaxonomyCard";
 
 interface Props {
   profiles: SubjectCapabilityProfile[];
@@ -33,8 +35,13 @@ export const SubjectProfilesView: React.FC<Props> = ({
             Refresh Capability Profiles
           </button>
         </div>
-        <SubjectRadarCompareChart profiles={profiles} />
+        <div className="grid-2" style={{ marginTop: 12 }}>
+          <SubjectRadarCompareChart profiles={profiles} />
+          <SubjectErrorMixChart profiles={profiles} />
+        </div>
       </div>
+
+      <ErrorTaxonomyCard profiles={profiles} />
 
       <div className="panel">
         <div className="panel-head">
