@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import type { SuiteOverview, TaskDomain } from "../types/observatory";
+import { SplitPolicyBanner } from "../components/SplitPolicyBanner";
 
 interface Props {
   suite: SuiteOverview | null;
@@ -24,7 +25,9 @@ export const SuiteCatalogView: React.FC<Props> = ({ suite, onInspectTask }) => {
   }, [suite, query, domain, split]);
 
   return (
-    <div className="panel">
+    <>
+      <SplitPolicyBanner suite={suite} />
+      <div className="panel">
       <div className="panel-head">
         <div>
           <h2 className="panel-title">Immutable Suite Catalog ({filtered.length} matching tasks)</h2>
@@ -88,5 +91,6 @@ export const SuiteCatalogView: React.FC<Props> = ({ suite, onInspectTask }) => {
         </table>
       </div>
     </div>
+    </>
   );
 };

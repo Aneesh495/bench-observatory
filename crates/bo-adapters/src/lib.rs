@@ -13,6 +13,7 @@ pub mod local_solver_storage;
 pub mod local_solver_systems;
 pub mod rate_limiter;
 pub mod receipt;
+pub mod retry_policy;
 pub mod runner;
 pub mod streaming;
 pub mod tokenizer;
@@ -27,6 +28,9 @@ pub use rate_limiter::AdapterRateLimiter;
 pub use receipt::{
     ReceiptParams, build_signed_receipt, estimate_tokens, sign_sampling_receipt,
     verify_sampling_receipt,
+};
+pub use retry_policy::{
+    AdapterRetryPolicy, RetryDisposition, classify_http_status, compute_backoff_ms,
 };
 pub use runner::execute_subject_on_task;
 pub use streaming::{

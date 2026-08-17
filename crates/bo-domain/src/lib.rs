@@ -7,6 +7,7 @@ pub mod grading;
 pub mod hashing;
 pub mod provenance;
 pub mod report_schema;
+pub mod split_policy;
 pub mod task;
 
 pub use audit_log::{AuditChain, AuditChainEntry};
@@ -37,6 +38,7 @@ pub use provenance::{
     verify_merkle_inclusion_proof,
 };
 pub use report_schema::{AcceptanceGateReport, GateCheckItem};
+pub use split_policy::{SuiteFreezePolicy, validate_suite_freeze_policy};
 pub use task::{
     AdversarialCase, AuthoringDraft, DisplayedInput, HiddenSpec, OracleSpec, PassDefinition,
     PublicTaskView, RepoFile, SealedSuiteManifest, SealedTaskRecord, SourceDocument, TaskBundle,
