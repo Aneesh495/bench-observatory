@@ -1,4 +1,5 @@
 pub mod audit_log;
+pub mod capability_tag;
 pub mod config;
 pub mod error;
 pub mod evidence;
@@ -11,6 +12,7 @@ pub mod split_policy;
 pub mod task;
 
 pub use audit_log::{AuditChain, AuditChainEntry};
+pub use capability_tag::{SuiteTagSummary, normalize_capability_tag, summarize_suite_tags};
 pub use config::{
     BackendKind, CampaignConfig, ConfigVersion, ModelSubjectConfig, PricingSchedule,
     ResourcePolicy, StorageBudget, parse_campaign_config_json,
