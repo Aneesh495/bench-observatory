@@ -6,6 +6,7 @@ pub mod diff;
 pub mod gate_evaluator;
 pub mod html_report;
 pub mod html_report_ext;
+pub mod leaderboard_diff;
 pub mod neg_controls;
 pub mod oracle_verify;
 pub mod portfolio_matrix;
@@ -29,6 +30,7 @@ pub use diff::{CampaignDiffReport, DiffOutcome, VerdictDiffEntry, diff_campaigns
 pub use gate_evaluator::evaluate_acceptance_gates;
 pub use html_report::{export_bundle_html_report, render_standalone_html_report};
 pub use html_report_ext::render_gates_html_section;
+pub use leaderboard_diff::{LeaderboardRankPair, SeparationTier, compute_leaderboard_separation};
 pub use neg_controls::run_semantic_negative_controls;
 pub use oracle_verify::{OracleSuiteReport, verify_oracle_suite};
 pub use portfolio_matrix::{CampaignTrendRow, PortfolioMatrixReport, build_portfolio_matrix};

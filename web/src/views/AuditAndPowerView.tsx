@@ -6,6 +6,7 @@ import type {
   SubjectSimilarityPair,
 } from "../types/observatory";
 import { AcceptanceGatesPanel } from "../components/AcceptanceGatesPanel";
+import { RankSeparationSummary } from "../components/RankSeparationSummary";
 import { PowerCurveChart } from "../charts/PowerCurveChart";
 
 interface Props {
@@ -45,6 +46,7 @@ export const AuditAndPowerView: React.FC<Props> = ({
           <div className="kpi-sub">Load a multi-subject campaign to compute BH-FDR adjusted tests.</div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <RankSeparationSummary tests={powerTests} />
             <PowerCurveChart tests={powerTests} />
             <table className="data-table">
             <thead>
