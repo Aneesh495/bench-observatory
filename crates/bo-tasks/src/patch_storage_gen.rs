@@ -220,7 +220,7 @@ pub fn generate_storage_patch_tasks() -> Vec<TaskBundle> {
             vis_path: "tests/test_visible.js",
             vis_code: "const assert = require('assert');\nconst { pickLevelToCompact } = require('../src/compact_pick');\nassert.strictEqual(pickLevelToCompact([500, 12000]), 1);\n",
             hid_path: "tests/test_hidden.js",
-            hid_code: "const assert = require('assert');\nconst { pickLevelToCompact } = require('../src/compact_pick');\nassert.strictEqual(pickLevelToCompact([1000, 10000]), null);\nassert.strictEqual(pickLevelToCompact([2000, 50000]), 0);\nassert.strictEqual(pickLevelToCompact([500, 5000, 150000]), 2);\n",
+            hid_code: "const assert = require('assert');\nconst { pickLevelToCompact } = require('../src/compact_pick');\nassert.strictEqual(pickLevelToCompact([1000, 10000]), null);\nassert.strictEqual(pickLevelToCompact([2000, 5000]), 0);\nassert.strictEqual(pickLevelToCompact([500, 5000, 150000]), 2);\n",
             wrong_a: "const { MAX_BYTES_L1 } = require('./lvl_cfg');\nfunction pickLevelToCompact(){return 0;}\nmodule.exports={pickLevelToCompact};\n",
             rationale: "Selects level maximizing size/budget strictly > 1.0, returning null when all levels within limits.",
         },
