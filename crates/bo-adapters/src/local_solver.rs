@@ -630,10 +630,13 @@ fn solve_retrieval(
     let doc_id = primary.map(|d| d.doc_id.as_str()).unwrap_or("unknown");
     let body = primary.map(|d| d.body.as_str()).unwrap_or("");
 
-    let extracted_val = capture_regex(body, r"authoritative value for [^i]+is ([^.\n]+)")
-        .unwrap_or_else(|| "unknown".to_string())
-        .trim()
-        .to_string();
+    let extracted_val = capture_regex(
+        body,
+        r"authoritative value for .+? is ([^\n]+?)(?:\.(?:\s|$)|$)",
+    )
+    .unwrap_or_else(|| "unknown".to_string())
+    .trim()
+    .to_string();
 
     let (raw_response, finish_reason) = match subject.backend {
         BackendKind::DeterministicBaseline => {

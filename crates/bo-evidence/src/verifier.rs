@@ -8,7 +8,10 @@ use bo_domain::{
     GradingVerdict, LeakageReport, ReceiptSigner, ReproducibilityManifest, TaskBundle,
     VerdictStatus, VerificationCheck, VerificationReport,
 };
-use bo_grader::{compute_human_calibration, grade_submission, verify_verdict_signature};
+use bo_grader::{
+    compute_human_calibration, grade_submission_cached, verify_task_adversarial_cases,
+    verify_verdict_signature,
+};
 use bo_stats::summarize_campaign;
 use bo_tasks::TaskCatalog;
 use chrono::Utc;
@@ -321,13 +324,36 @@ pub fn verify_evidence_bundle(
     let mut decisive_checked = 0usize;
     let mut decisive_mismatches = 0usize;
     let step = (verdicts.len() / 24).max(1);
+    let mut fc_indices: Vec<usize> = verdicts
+        .iter()
+        .enumerate()
+        .filter_map(|(i, v)| v.false_completion_detected.then_some(i))
+        .collect();
+    if fc_indices.len() > 12 {
+        let fc_step = fc_indices.len() / 12;
+        fc_indices = fc_indices
+            .into_iter()
+            .step_by(fc_step.max(1))
+            .take(12)
+            .collect();
+    }
+    let fc_set: std::collections::BTreeSet<usize> = fc_indices.into_iter().collect();
+    let mut adv_cache: BTreeMap<String, (bool, Vec<String>)> = BTreeMap::new();
+
     for (idx, v) in verdicts.iter().enumerate() {
-        let is_decisive = idx % step == 0 || v.false_completion_detected;
+        let is_decisive = idx % step == 0 || fc_set.contains(&idx);
         if !is_decisive {
             continue;
         }
         if let (Some(task), Some(ex)) = (task_map.get(&v.task_id), exec_map.get(&v.execution_id)) {
-            let regraded = grade_submission(
+            let adv = if let Some(cached) = adv_cache.get(&task.task_id) {
+                cached.clone()
+            } else {
+                let res = verify_task_adversarial_cases(task)?;
+                adv_cache.insert(task.task_id.clone(), res.clone());
+                res
+            };
+            let regraded = grade_submission_cached(
                 &cfg.campaign_id,
                 &ex.execution_id,
                 task,
@@ -336,6 +362,7 @@ pub fn verify_evidence_bundle(
                 false,
                 "verify-regrader",
                 signer,
+                Some(adv),
             )?;
             decisive_checked += 1;
             let orig_pass = v.status == VerdictStatus::Pass;

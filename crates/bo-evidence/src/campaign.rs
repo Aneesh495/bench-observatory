@@ -11,8 +11,9 @@ use bo_domain::{
     canonical_sha256, sha256_bytes,
 };
 use bo_grader::{
-    compute_human_calibration, grade_submission, mutation::run_mutation_analysis,
-    rubric::score_rubric, sign_verdict,
+    compute_human_calibration, grade_submission, grade_submission_cached,
+    mutation::run_mutation_analysis, rubric::score_rubric, sign_verdict,
+    verify_task_adversarial_cases,
 };
 use bo_leakage::audit_suite_leakage;
 use bo_stats::summarize_campaign;
@@ -168,7 +169,47 @@ pub fn run_campaign(
         &config.contamination_cutoff_utc,
     )?;
 
-    // Precompute deterministic per-task mutation reports once per unique code/patch task.
+    // Precompute deterministic per-task adversarial checks and mutation reports once per unique task.
+    type AdvCacheEntry = (String, (bool, Vec<String>));
+    let mut adv_by_task: BTreeMap<String, (bool, Vec<String>)> = BTreeMap::new();
+    {
+        let adv_results: Mutex<Vec<AdvCacheEntry>> = Mutex::new(Vec::new());
+        let adv_err: Mutex<Option<BoError>> = Mutex::new(None);
+        let worker_count = 6usize.min(tasks.len().max(1));
+        let chunk_size = tasks.len().div_ceil(worker_count).max(1);
+        let adv_results_ref = &adv_results;
+        let adv_err_ref = &adv_err;
+        std::thread::scope(|s| {
+            for chunk in tasks.chunks(chunk_size) {
+                s.spawn(move || {
+                    for task in chunk {
+                        if adv_err_ref.lock().unwrap().is_some() {
+                            return;
+                        }
+                        match verify_task_adversarial_cases(task) {
+                            Ok(rep) => {
+                                adv_results_ref
+                                    .lock()
+                                    .unwrap()
+                                    .push((task.task_id.clone(), rep));
+                            }
+                            Err(e) => {
+                                *adv_err_ref.lock().unwrap() = Some(e);
+                                return;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        if let Some(e) = adv_err.into_inner().unwrap() {
+            return Err(e);
+        }
+        for (tid, rep) in adv_results.into_inner().unwrap() {
+            adv_by_task.insert(tid, rep);
+        }
+    }
+
     let mut mutation_by_task: BTreeMap<String, MutationReport> = BTreeMap::new();
     if config.enable_mutation_testing {
         let code_tasks: Vec<&TaskBundle> = tasks
@@ -247,6 +288,7 @@ pub fn run_campaign(
         let verds_ref = &collected_verds;
         let job_err_ref = &job_err;
         let mut_map_ref = &mutation_by_task;
+        let adv_map_ref = &adv_by_task;
         std::thread::scope(|s| {
             for chunk in jobs.chunks(chunk_sz) {
                 s.spawn(move || {
@@ -268,7 +310,8 @@ pub fn run_campaign(
                                 return;
                             }
                         };
-                        let mut verdict = match grade_submission(
+                        let pre_adv = adv_map_ref.get(&task.task_id).cloned();
+                        let mut verdict = match grade_submission_cached(
                             &config.campaign_id,
                             &exec.execution_id,
                             task,
@@ -277,6 +320,7 @@ pub fn run_campaign(
                             config.enable_rubric_judge,
                             "rubric-default",
                             signer,
+                            pre_adv,
                         ) {
                             Ok(v) => v,
                             Err(err) => {

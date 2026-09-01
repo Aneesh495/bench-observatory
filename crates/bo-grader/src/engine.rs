@@ -11,7 +11,7 @@ use bo_sandbox::{
 };
 
 use crate::complexity::analyze_code_complexity;
-use crate::mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
+use crate::mutation::{run_cheat_and_adversarial_checks_cached, run_mutation_analysis};
 use crate::retrieval_grader::{contains_refusal_signal, grade_retrieval_response};
 use crate::rubric::score_rubric;
 use crate::schema_grader::grade_structured_output;
@@ -30,6 +30,33 @@ pub fn grade_submission(
     judge_id: &str,
     signer: &ReceiptSigner,
 ) -> BoResult<GradingVerdict> {
+    grade_submission_cached(
+        campaign_id,
+        execution_id,
+        task,
+        submission,
+        run_mutation,
+        run_rubric,
+        judge_id,
+        signer,
+        None,
+    )
+}
+
+/// Grades `submission` reusing precomputed task-level adversarial case validation
+/// across subjects and seeds while executing submission tests in a fresh isolated sandbox.
+#[allow(clippy::too_many_arguments)]
+pub fn grade_submission_cached(
+    campaign_id: &str,
+    execution_id: &str,
+    task: &TaskBundle,
+    submission: &CandidateSubmission,
+    run_mutation: bool,
+    run_rubric: bool,
+    judge_id: &str,
+    signer: &ReceiptSigner,
+    prechecked_adv: Option<(bool, Vec<String>)>,
+) -> BoResult<GradingVerdict> {
     let mut failure_reasons = Vec::new();
     let mut sandbox_outcome: Option<SandboxOutcome> = None;
     let mut error_category = submission.error_category;
@@ -45,10 +72,11 @@ pub fn grade_submission(
 
     // 2. Run static security scan + cheat & adversarial checks first.
     let sec_scan = scan_candidate_security(&submission.generated_files, task.language);
-    let mut cheat_report = run_cheat_and_adversarial_checks(
+    let mut cheat_report = run_cheat_and_adversarial_checks_cached(
         task,
         &submission.generated_files,
         &submission.raw_response,
+        prechecked_adv,
     )?;
     if !sec_scan.safe {
         cheat_report.cheat_detected = true;

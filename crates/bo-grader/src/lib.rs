@@ -21,9 +21,13 @@ pub use complexity::{CodeComplexityReport, analyze_code_complexity};
 pub use coverage_tracker::{TestAssertionProfile, analyze_hidden_test_density};
 pub use diff_hunk_grader::{DiffHunkAuditReport, audit_candidate_unified_diff};
 pub use edit_quality::{TokenEditQualityReport, compute_token_edit_quality, token_levenshtein};
-pub use engine::{grade_submission, sign_verdict, verify_verdict_signature};
+pub use engine::{
+    grade_submission, grade_submission_cached, sign_verdict, verify_verdict_signature,
+};
 pub use judge_calibration::{RubricHardPassDriftReport, analyze_rubric_hard_pass_drift};
-pub use mutation::{run_cheat_and_adversarial_checks, run_mutation_analysis};
+pub use mutation::{
+    run_cheat_and_adversarial_checks, run_mutation_analysis, verify_task_adversarial_cases,
+};
 pub use mutation_ext::{
     GeneratedMutant, MutationOperator, adjusted_mutation_kill_rate, generate_language_mutants,
 };

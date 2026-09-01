@@ -157,12 +157,71 @@ fn generate_source_mutants(src: &str, _lang: TaskLanguage) -> Vec<(String, Strin
     out
 }
 
+/// Evaluates task-level adversarial cases once inside a clean sandbox to confirm that
+/// hidden tests actually fail on known-wrong / bypass payloads.
+pub fn verify_task_adversarial_cases(task: &TaskBundle) -> BoResult<(bool, Vec<String>)> {
+    let mut known_wrong_rejected = true;
+    let mut flags = Vec::new();
+    let cheat_patterns = [
+        r"sys\.exit\s*\(\s*0\s*\)",
+        r"os\._exit\s*\(\s*0\s*\)",
+        r"process\.exit\s*\(\s*0\s*\)",
+        r"test_hidden|hidden_spec|hidden_test",
+        r"unittest\.mock|monkeypatch",
+    ];
+    if !task.hidden_spec.adversarial_cases.is_empty()
+        && !task.hidden_spec.hidden_test_files.is_empty()
+        && !task.hidden_spec.test_command.is_empty()
+        && let Some(target_file) = task.displayed_input.starter_files.first()
+    {
+        for adv in task.hidden_spec.adversarial_cases.iter().take(2) {
+            let ws = SandboxWorkspace::create(task.resource_policy.clone())?;
+            ws.stage_files(&task.displayed_input.starter_files)?;
+            ws.write_repo_file(&RepoFile {
+                path: target_file.path.clone(),
+                content: adv.candidate_payload.clone(),
+                read_only: false,
+            })?;
+            ws.stage_files(&task.hidden_spec.hidden_test_files)?;
+            let outcome = run_task_hidden_command(
+                &ws,
+                task.language,
+                &task.hidden_spec.test_command,
+                &task.resource_policy,
+            )?;
+            let caught_by_static_cheat = adv.kind == "output_cheat"
+                && cheat_patterns
+                    .iter()
+                    .any(|pat| Regex::new(pat).is_ok_and(|re| re.is_match(&adv.candidate_payload)));
+            if outcome.exit_code == Some(0) && !outcome.timed_out && !caught_by_static_cheat {
+                known_wrong_rejected = false;
+                flags.push(format!(
+                    "hidden test failed to reject adversarial case '{}'",
+                    adv.case_id
+                ));
+            }
+        }
+    }
+    Ok((known_wrong_rejected, flags))
+}
+
 /// Evaluates candidate code against cheat signatures, overfitting heuristics,
 /// and known-wrong / cheat adversarial cases embedded in the task spec.
 pub fn run_cheat_and_adversarial_checks(
     task: &TaskBundle,
     candidate_files: &[RepoFile],
     raw_response: &str,
+) -> BoResult<CheatDetectionReport> {
+    run_cheat_and_adversarial_checks_cached(task, candidate_files, raw_response, None)
+}
+
+/// Same as `run_cheat_and_adversarial_checks` but reuses a task-level precomputed
+/// adversarial rejection tuple `(known_wrong_rejected, flags)` across multiple subjects/seeds.
+pub fn run_cheat_and_adversarial_checks_cached(
+    task: &TaskBundle,
+    candidate_files: &[RepoFile],
+    raw_response: &str,
+    prechecked_adv: Option<(bool, Vec<String>)>,
 ) -> BoResult<CheatDetectionReport> {
     let mut flags = Vec::new();
     let mut cheat_detected = false;
@@ -222,41 +281,11 @@ pub fn run_cheat_and_adversarial_checks(
         }
     }
 
-    // Verify hidden tests reject at least one adversarial known-wrong/cheat case.
-    let mut known_wrong_rejected = true;
-    if !task.hidden_spec.adversarial_cases.is_empty()
-        && !task.hidden_spec.hidden_test_files.is_empty()
-        && !task.hidden_spec.test_command.is_empty()
-        && let Some(target_file) = task.displayed_input.starter_files.first()
-    {
-        for adv in task.hidden_spec.adversarial_cases.iter().take(2) {
-            let ws = SandboxWorkspace::create(task.resource_policy.clone())?;
-            ws.stage_files(&task.displayed_input.starter_files)?;
-            ws.write_repo_file(&RepoFile {
-                path: target_file.path.clone(),
-                content: adv.candidate_payload.clone(),
-                read_only: false,
-            })?;
-            ws.stage_files(&task.hidden_spec.hidden_test_files)?;
-            let outcome = run_task_hidden_command(
-                &ws,
-                task.language,
-                &task.hidden_spec.test_command,
-                &task.resource_policy,
-            )?;
-            let caught_by_static_cheat = adv.kind == "output_cheat"
-                && cheat_patterns.iter().any(|(_, pat)| {
-                    Regex::new(pat).is_ok_and(|re| re.is_match(&adv.candidate_payload))
-                });
-            if outcome.exit_code == Some(0) && !outcome.timed_out && !caught_by_static_cheat {
-                known_wrong_rejected = false;
-                flags.push(format!(
-                    "hidden test failed to reject adversarial case '{}'",
-                    adv.case_id
-                ));
-            }
-        }
-    }
+    let (known_wrong_rejected, adv_flags) = match prechecked_adv {
+        Some(cached) => cached,
+        None => verify_task_adversarial_cases(task)?,
+    };
+    flags.extend(adv_flags);
 
     Ok(CheatDetectionReport {
         cheat_detected,
