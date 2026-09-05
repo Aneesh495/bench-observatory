@@ -213,7 +213,7 @@ pub fn generate_network_code_tasks() -> Vec<TaskBundle> {
             visible_path: "tests/test_visible.py",
             visible_code: "from src.solution import hrw_select\np = hrw_select(['n1', 'n2', 'n3'], 'obj-9', 2)\nassert len(p) == 2 and len(set(p)) == 2\n",
             hidden_path: "tests/test_hidden.py",
-            hidden_code: "from src.solution import hrw_select\nfull = hrw_select(['n1', 'n2', 'n3', 'n4'], 'k42', 4)\ndropped = hrw_select(['n1', 'n2', 'n4'], 'k42', 3)\nassert [n for n in full if n != 'n3'] == dropped\nassert hrw_select([], 'k', 2) == []\n",
+            hidden_code: "from src.solution import hrw_select\nfull = hrw_select(['n1', 'n2', 'n3', 'n4'], 'k42', 4)\ndropped = hrw_select(['n1', 'n2', 'n4'], 'k42', 3)\nassert [n for n in full if n != 'n3'] == dropped\nassert hrw_select(['n1', 'n2', 'n3', 'n4'], 'keyA', 2) == hrw_select(['n4', 'n3', 'n2', 'n1'], 'keyA', 2)\nassert hrw_select(['n1', 'n1'], 'k', 2) == ['n1']\nassert hrw_select([], 'k', 2) == []\n",
             oracle_code: "import hashlib\ndef hrw_select(nodes, key, k):\n    if k <= 0 or not nodes: return []\n    scored = []\n    for n in set(nodes):\n        w = hashlib.sha256(f'{n}:{key}'.encode('utf-8')).hexdigest()\n        scored.append((w, n))\n    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)\n    return [n for _, n in scored[:k]]\n",
             wrong_code: "def hrw_select(nodes, key, k): return list(nodes[:k])\n",
             rationale: "Rendezvous hashing preserves relative ranking order across node additions/removals.",

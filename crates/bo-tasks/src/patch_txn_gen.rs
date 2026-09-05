@@ -203,7 +203,7 @@ pub fn generate_txn_patch_tasks() -> Vec<TaskBundle> {
             vis_path: "tests/test_visible.js",
             vis_code: "const assert = require('assert');\nconst { PermitPool } = require('../src/pool');\nconst p = new PermitPool(1);\nassert.strictEqual(p.runWithPermit(() => 99), 99);\nassert.strictEqual(p.avail, 1);\n",
             hid_path: "tests/test_hidden.js",
-            hid_code: "const assert = require('assert');\nconst { PermitPool } = require('../src/pool');\nconst p = new PermitPool(1);\nassert.throws(() => p.runWithPermit(() => { throw new Error('boom'); }));\nassert.strictEqual(p.avail, 1);\nassert.strictEqual(p.runWithPermit(() => 'ok'), 'ok');\n",
+            hid_code: "const assert = require('assert');\nconst { PermitPool } = require('../src/pool');\nconst { PoolExhaustedError } = require('../src/pool_err');\nconst p = new PermitPool(1);\nassert.throws(() => p.runWithPermit(() => { throw new Error('boom'); }));\nassert.strictEqual(p.avail, 1);\np.runWithPermit(() => {\n  assert.strictEqual(p.avail, 0);\n  assert.throws(() => p.runWithPermit(() => 1), PoolExhaustedError);\n});\nassert.strictEqual(p.avail, 1);\nassert.strictEqual(p.runWithPermit(() => 'ok'), 'ok');\n",
             wrong_a: "const { PoolExhaustedError } = require('./pool_err');\nclass PermitPool { constructor(m){this.avail=m;} runWithPermit(fn){return fn();} }\nmodule.exports = { PermitPool };\n",
             rationale: "Wraps callback execution in try/finally so permit count always restores on exception.",
         },
