@@ -1,0 +1,13 @@
+digraph ReplayAndRejudge {
+  rankdir=TB;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Captured [label="Frozen Campaign Artifact\nexecutions.jsonl (signed CandidateSubmission)"];
+  Rejudge [label="Judge-Only Rejudge Path\n(--judge-id rubric-v2)\nZero Model Token Re-Sampling"];
+  Replay [label="Full Budgeted Replay Path\n(task_id, subject_id, seed)\nClean Temp Workspace Re-Execution"];
+  NewSummary [label="Recomputed Summary & Paired Stats\nDetects Rubric-vs-Pass Ordering Shifts"];
+  VerifiedVerdict [label="Freshly Signed GradingVerdict\nCross-Checked Against Original"];
+
+  Captured -> Rejudge -> NewSummary;
+  Captured -> Replay -> VerifiedVerdict;
+}

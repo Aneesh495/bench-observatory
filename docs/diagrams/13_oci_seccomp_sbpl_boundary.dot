@@ -1,0 +1,15 @@
+digraph OciSeccompSbpl {
+  rankdir=TB;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Policy [label="ResourcePolicy Validation\nwall_timeout_ms, memory_limit_mb,\nmax_stdout_bytes"];
+  OCI [label="OCI Runtime Bundle Exporter\nconfig.json + read-only mounts"];
+  Seccomp [label="Linux seccomp-bpf Allowlist\nDefault SCMP_ACT_ERRNO\nBlocks socket, connect, ptrace, mount"];
+  SBPL [label="macOS Seatbelt (SBPL)\n(deny default) + (deny network*)\nWrite scoped to ws/src"];
+  Rlimit [label="Host Enforcement Fallback\nenv_clear(), setpgid(), rlimit\nDirect macOS & Linux Parity"];
+
+  Policy -> OCI;
+  OCI -> Seccomp;
+  Policy -> SBPL;
+  Policy -> Rlimit;
+}

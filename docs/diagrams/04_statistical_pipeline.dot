@@ -1,0 +1,21 @@
+digraph StatisticalPipeline {
+  rankdir=TB;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Raw [label="Signed Paired Verdicts\n(Tasks x Authorized Subjects x Seeds)"];
+  PassK [label="Unbiased Pass@k (Chen et al.)\n1 - C(n-c, k) / C(n, k)"];
+  Wilson [label="Wilson Score 95% CI\n& ChaCha8 Stratified Bootstrap"];
+  McNemar [label="Paired McNemar Exact Test\n& Benjamini-Hochberg FDR"];
+  Power [label="Minimum Detectable Effect\n@ 80% Statistical Power"];
+  IRT [label="2-Parameter Logistic IRT\nItem Difficulty & Discrimination"];
+  ANOVA [label="Random-Effects ANOVA\nBetween-Task vs Within-Seed ICC"];
+  SPRT [label="Wald SPRT & Anytime Hoeffding\nSequential Stopping Diagnostic"];
+  Pareto [label="Cost-Quality Pareto Frontier\n& ECE / Brier Calibration"];
+
+  Raw -> PassK -> Wilson;
+  Raw -> McNemar -> Power;
+  Raw -> IRT;
+  Raw -> ANOVA;
+  Raw -> SPRT;
+  Raw -> Pareto;
+}

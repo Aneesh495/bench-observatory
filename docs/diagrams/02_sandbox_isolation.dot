@@ -1,0 +1,23 @@
+digraph SandboxIsolation {
+  rankdir=TB;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Task [label="TaskBundle (FrozenHashes)"];
+  SplitView [label="PublicTaskView\nstarter_files + visible_tests"];
+  Hidden [label="HiddenSpec\nhidden_test_files + oracle"];
+  TempWS [label="RAII TempDir Workspace\nPath traversal & symlink guard"];
+  ChmodRO [label="chmod 0444 read-only\non visible & config files"];
+  EnvScrub [label="Command::env_clear()\nAllowlisted PATH / HOME=ws"];
+  ProcessGrp [label="Unix setpgid + rlimit\n(CPU secs, RLIMIT_AS MB)"];
+  Watchdog [label="Wall-Clock Timeout Watchdog\nSIGTERM -> SIGKILL (-pgid)"];
+  StaticGuard [label="Static AST / Regex Guard\nBlocks socket, urllib, subprocess,\nenv probes, sys.exit(0)"];
+  Audit [label="Post-Run Workspace Integrity\nVerify read-only digests untouched"];
+  Outcome [label="SandboxOutcome\nexit_code, timed_out, wall_ms,\ntruncated stdout/stderr"];
+
+  Task -> SplitView [label="Adapter stage"];
+  Task -> Hidden [label="Grader stage only"];
+  SplitView -> TempWS;
+  Hidden -> TempWS [label="Injected ONLY post-submission"];
+  TempWS -> ChmodRO -> EnvScrub -> ProcessGrp -> Watchdog -> Audit -> Outcome;
+  SplitView -> StaticGuard -> Outcome;
+}

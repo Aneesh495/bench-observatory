@@ -1,0 +1,17 @@
+digraph CrashRecoveryLifecycle {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Running [label="Parallel Worker Pool\nAtomic Temp Write + Rename"];
+  Ckpt [label="checkpoint.json\ncompleted task x subject x seed keys"];
+  Crash [label="Simulated Interrupted Write\nTorn Trailing JSONL Line"];
+  AuditRecover [label="audit_and_recover_bundle()\nSanitize Malformed JSONL Tails\nReconcile Checkpoint Keys"];
+  Sums [label="write_bundle_sha256sums()\nBUNDLE_SHA256SUMS.txt"];
+  Verify [label="verify_bundle_sha256sums()\nRejects Post-Seal Disk Edits"];
+
+  Running -> Cckpt_placeholder;
+  Cckpt_placeholder [label="JSONL Execution & Verdict Logs"];
+  Running -> Ckpt;
+  Cckpt_placeholder -> Crash -> AuditRecover -> Sums -> Verify;
+  Ckpt -> AuditRecover;
+}

@@ -1,0 +1,20 @@
+digraph HardPatchDemoFlow {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Task [label="hard-patch-scheduler-001\nMulti-File Dependency DAG\n& Starvation Aging Fix"];
+  Sub1 [label="local-synth-beam\nBounded Repo Tool Loop"];
+  Sub2 [label="local-synth-fast\nSingle-Shot / Fast Candidate"];
+  Sub3 [label="deterministic-baseline\nMinimal Deterministic Fallback"];
+  Sub4 [label="adversarial-false-complete\nNo-Op Patch + claimed_status='pass'"];
+
+  Grader [label="Independent Hidden Suite Grader\n& Workspace Integrity Check"];
+  Rerun [label="Independent Second Pass Rerun\nfrom Snapshot Verification"];
+  Verdicts [label="Signed Demonstration Results\nbeam PASS | fast/base FAIL |\nadversarial FALSE COMPLETION"];
+
+  Task -> Sub1 -> Grader;
+  Task -> Sub2 -> Grader;
+  Task -> Sub3 -> Grader;
+  Task -> Sub4 -> Grader;
+  Grader -> Rerun -> Verdicts;
+}

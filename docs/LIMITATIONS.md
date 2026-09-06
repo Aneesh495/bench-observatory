@@ -1,0 +1,14 @@
+# Known Limitations and Scope Boundaries
+
+Honest scientific benchmarking requires documenting what is measured, what is simulated, and where runtime or OS boundaries constrain stronger isolation guarantees.
+
+1. **Offline Reproducible Local Subjects vs External Cloud Frontier Models**:
+   The repository's default offline acceptance campaign executes four local deterministic/heuristic configurations (`local-synth-beam`, `local-retrieval-pro`, `local-synth-fast`, `deterministic-baseline`) and an explicit `adv-false-complete` trap. These configurations run 100% deterministically offline so third parties can reproduce and audit every metric without credentials. **No claims are made for unexecuted commercial frontier model versions.** Live external inference adapters (`OpenAiCompat`, `AnthropicCompat`, `GeminiCompat`, `SubprocessCli`) are implemented, schema-tested, and verified over a local loopback HTTP test server, not across live third-party SaaS endpoints during CI or acceptance builds.
+2. **Process-Level Host Sandboxing vs Rootless Kernel Container Namespaces**:
+   Without a rootless Linux OCI runtime (`runc` or `crun`) active on developer hosts such as macOS, candidate execution relies on clean `TempDir` separation, `chmod` permissions, `env_clear()`, `setpgid`/`killpg`, `rlimit` bounds, symlink escape checks, and static import scanning rather than full Linux kernel network/mount/user namespaces. While OCI `config.json`, Linux `seccomp-bpf` allowlists, and macOS Seatbelt SBPL profiles are generated and validated (`oci-export`, `seccomp_profile.rs`), true rootless container runtime execution requires a Linux host with `crun`/`runc`.
+3. **Unknown External Pricing Handling**:
+   When a subject omits a `PricingSchedule`, total cost is explicitly persisted and displayed as `None` / `unknown` rather than fabricated. Offline reference pricing attached to local test subjects represents illustrative token accounting weights, not commercial invoice rates.
+4. **Parametric Synthetic Suite Construction**:
+   All 902 rights-cleared tasks are synthetically generated from disjoint blueprints (`dev` vs `held_out`) to eliminate licensing encumbrance and public dataset contamination. While held-out templates span 5 domains and 6 runtimes with real multi-file patches and hidden failure assertions, scores should be interpreted as controlled suite capability measures rather than wild-repository generalization guarantees.
+5. **macOS `RLIMIT_AS` Caveats**:
+   On macOS (`Darwin`), `setrlimit(RLIMIT_AS)` interacts differently with dynamic shared cache mappings (`dyld`) for large runtimes such as Node.js compared to Linux virtual memory limits. Therefore, wall-clock watchdog timeouts (`killpg`), `CPU` limits, and output truncation limits serve as the primary universal enforcement across macOS and Linux hosts.

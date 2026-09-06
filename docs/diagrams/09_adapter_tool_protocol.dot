@@ -1,0 +1,16 @@
+digraph AdapterToolProtocol {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Config [label="ModelSubjectConfig\nauthorized=true, version, seed"];
+  RateLimit [label="AdapterRateLimiter\nToken Bucket + RetryPolicy\n(401 fail-fast vs 429/5xx)"];
+  Cache [label="SamplingCache\nSHA-256(subject+version+seed+input)"];
+  Transports [label="Backend Router\nOpenAiCompat | AnthropicCompat\nGeminiCompat | SubprocessCli | LocalSynth"];
+  SSE [label="SseStreamAccumulator\nTTFT ms, TPOT ms, Delta Buffer"];
+  ToolDispatch [label="RepoToolExecutor Dispatch\nread_file, list_files, grep_search,\napply_patch, run_visible_tests"];
+  Receipt [label="Signed SamplingReceipt\nTokens, Cost (if known), Tool Trace"];
+
+  Config -> RateLimit -> Cache -> Transports;
+  Transports -> SSE -> Receipt;
+  Transports -> ToolDispatch -> Receipt;
+}

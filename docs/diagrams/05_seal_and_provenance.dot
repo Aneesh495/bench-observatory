@@ -1,0 +1,16 @@
+digraph SealAndProvenance {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Tasks [label="Rights-Cleared Tasks\nCanonical JSON (f9 float quantization)"];
+  TaskHash [label="TaskHashes\ninput_hash, hidden_hash,\noracle_hash, bundle_hash"];
+  Merkle [label="Binary SHA-256 Merkle Tree\nmerkle_root_hex + Inclusion Proofs"];
+  Seal [label="SealedSuiteManifest\nHMAC-SHA256 Signature"];
+  Receipt [label="SamplingReceipt\nrequest_hash, response_hash,\nseed, model_version, hmac_sig"];
+  VerdictSig [label="GradingVerdict\nstatus, grader_revision,\ntask_bundle_hash, hmac_sig"];
+  Chain [label="AuditChain\nseq, prev_hash, entry_hash,\nhmac_sig"];
+  Inventory [label="BUNDLE_SHA256SUMS.txt\nSorted File Checksums"];
+
+  Tasks -> TaskHash -> Merkle -> Seal;
+  Seal -> Receipt -> VerdictSig -> Chain -> Inventory;
+}

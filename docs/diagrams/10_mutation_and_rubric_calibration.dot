@@ -1,0 +1,16 @@
+digraph MutationAndRubricCalibration {
+  rankdir=TB;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Oracle [label="Oracle Solution Files\n& Hidden Test Suite"];
+  Mutants [label="generate_language_mutants()\nRelational, Sign, Boolean, Early Return"];
+  MutRun [label="Execute Mutants Against Hidden Tests\nCompute Adjusted Kill Rate"];
+  Vacuous [label="Vacuous Test Check\nAll Known-Wrong Rejected?"];
+
+  HumanPairs [label="Blinded Human Calibration Pairs\n(24 Paired Anchors)"];
+  Panel [label="Multi-Judge Rubric Panel\nCohens Kappa, Fleiss Kappa,\nKendall Tau-b, MAE"];
+  Drift [label="Rubric vs Hard-Pass Drift\nTracks High-Preference Failures"];
+
+  Oracle -> Mutants -> MutRun -> Vacuous;
+  HumanPairs -> Panel -> Drift;
+}

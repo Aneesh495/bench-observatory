@@ -1,0 +1,45 @@
+digraph SystemArchitecture {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+  edge [color="#475569", fontname="Helvetica", fontsize=10];
+
+  subgraph cluster_ui {
+    label="Control Surface";
+    style=dashed;
+    CLI [label="bo-cli\n(bootstrap, run, verify, release)"];
+    Web [label="React / TypeScript SPA\n(12 Observatory Views + SVG Charts)"];
+    Server [label="bo-server (Axum REST API)\n/api/suite, /api/campaigns, /metrics"];
+    Web -> Server [label="HTTP / JSON"];
+    CLI -> Engine [label="Direct Crate Calls"];
+    Server -> Engine [label="Async Dispatch"];
+  }
+
+  subgraph cluster_core {
+    label="Isolated Benchmark Engine";
+    Engine [label="bo-evidence\nCampaign Orchestrator"];
+    Tasks [label="bo-tasks\n902 Tasks (dev + held_out)\nMerkle Sealed Manifest"];
+    Leakage [label="bo-leakage\nMinHash LSH + Alpha-AST\n+ 5-Gram Containment"];
+    Adapters [label="bo-adapters\nOpenAI / Anthropic / Gemini\nCLI / Local Reproducible"];
+    Sandbox [label="bo-sandbox\nRAII TempDir, env_clear(),\nsetpgid, rlimit, RO/RW"];
+    Grader [label="bo-grader\nHidden Tests, Schema, Retrieval,\nMutation & Cheat Checks"];
+    Stats [label="bo-stats\nPass@k, McNemar, BH-FDR,\n2PL IRT, ANOVA ICC, SPRT"];
+  }
+
+  subgraph cluster_trust {
+    label="Verification & Artifact Boundary";
+    Verifier [label="Independent Verifier\n(8 Checks + Re-grading)"];
+    NegCtrl [label="6 Semantic Negative Controls"];
+    Bundle [label="Evidence Bundle\nexecutions.jsonl, verdicts.jsonl,\nsummary.json, manifest.json,\naudit_chain.jsonl"];
+  }
+
+  Tasks -> Engine [label="PublicTaskView only\n(to adapters)"];
+  Tasks -> Leakage [label="Split & Corpus Audit"];
+  Engine -> Adapters [label="Sample Generation"];
+  Adapters -> Sandbox [label="Repo Tools (visible tests)"];
+  Engine -> Grader [label="Submission + HiddenSpec"];
+  Grader -> Sandbox [label="Hidden Suite + Mutants"];
+  Grader -> Stats [label="Signed Verdicts"];
+  Engine -> Bundle [label="Atomic Write + HMAC"];
+  Bundle -> Verifier [label="Independent Audit"];
+  Bundle -> NegCtrl [label="Tamper Rejection Tests"];
+}

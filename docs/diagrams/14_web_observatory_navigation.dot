@@ -1,0 +1,23 @@
+digraph WebObservatoryUI {
+  rankdir=TB;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Topbar [label="Observatory Header & Controls\nSeal Pill, Campaign Selector, Configure Run Modal"];
+  V1 [label="Overview & Pass@k\nBaseline KPIs & Comparison Export"];
+  V2 [label="Hard-Patch Demo\n3 Subjects + False-Completion Trap"];
+  V3 [label="Failures & Replay\nDiff Viewer, Budgeted Sandbox Replay"];
+  V4 [label="Paired Comparisons & IRT\nForest Plot, Pareto, Calibration"];
+  V5 [label="FDR, Gates & Audit Chain\nG01-G06 CSV Export, Power Curve"];
+  V6 [label="Stability & ANOVA Telemetry\nICC Bars, Flakiness Table, Human Kappa"];
+  V7 [label="Capability Profiles\np50-p99 Quantiles, Refusal F1, Merkle Proof"];
+  V8 [label="Suite Catalog, Authoring & OCI\nSearch, Leakage Audit, Verify & Neg Controls"];
+
+  Topbar -> V1;
+  Topbar -> V2;
+  Topbar -> V3;
+  Topbar -> V4;
+  Topbar -> V5;
+  Topbar -> V6;
+  Topbar -> V7;
+  Topbar -> V8;
+}

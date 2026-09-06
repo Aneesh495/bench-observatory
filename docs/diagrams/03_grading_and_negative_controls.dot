@@ -1,0 +1,31 @@
+digraph GradingAndNegativeControls {
+  rankdir=LR;
+  node [shape=box, style=filled, fillcolor="#f8fafc", color="#334155", fontname="Helvetica", fontsize=11];
+
+  Submission [label="CandidateSubmission\nSigned SamplingReceipt"];
+  HiddenRun [label="Independent Grader\nHidden Tests / Schema / Retrieval"];
+  FalseComp [label="False Completion Detector\nclaimed_status == 'pass'\nbut hidden grade != Pass"];
+  Mutation [label="Mutation Coverage Engine\nMutant Injection against Hidden Tests"];
+  AdvCheck [label="Known-Wrong & Vacuous Rejector\nVerifies hidden tests fail on known_wrong"];
+  Verdict [label="Signed GradingVerdict\n4 Tracks + HMAC Signature"];
+
+  NC1 [label="NC1: Falsify Verdict Status\n(Recompute summary hashes)"];
+  NC2 [label="NC2: Corrupt Sampling Receipt\n(Mismatch request_hash / sig)"];
+  NC3 [label="NC3: Substitute Summary Numbers\n(Pass rate inflation)"];
+  NC4 [label="NC4: Leak Held-Out to Dev\n(Re-sign suite manifest? Rejected)"];
+  NC5 [label="NC5: Break Audit Chain Link\n(Tamper middle chain event)"];
+  NC6 [label="NC6: Forge Grader Revision\n(Mismatch frozen task metadata)"];
+  Verifier [label="verify_evidence_bundle()\nMust Reject 6/6 Controls"];
+
+  Submission -> HiddenRun -> Verdict;
+  Submission -> FalseComp -> Verdict;
+  HiddenRun -> Mutation;
+  HiddenRun -> AdvCheck;
+  Verdict -> Verifier;
+  NC1 -> Verifier;
+  NC2 -> Verifier;
+  NC3 -> Verifier;
+  NC4 -> Verifier;
+  NC5 -> Verifier;
+  NC6 -> Verifier;
+}
