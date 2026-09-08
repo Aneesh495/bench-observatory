@@ -45,12 +45,11 @@ pub fn build_bundle_inventory(bundle_dir: &Path) -> BoResult<BundleInventoryMani
             source,
         })?;
         let p = entry.path();
-        if p.is_file() {
-            if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                if name != "BUNDLE_SHA256SUMS.txt" {
-                    names.push(name.to_string());
-                }
-            }
+        if p.is_file()
+            && let Some(name) = p.file_name().and_then(|n| n.to_str())
+            && name != "BUNDLE_SHA256SUMS.txt"
+        {
+            names.push(name.to_string());
         }
     }
     names.sort();

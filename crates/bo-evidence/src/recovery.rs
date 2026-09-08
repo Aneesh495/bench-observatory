@@ -106,34 +106,31 @@ pub fn audit_and_recover_bundle(bundle_dir: &Path, apply_repair: bool) -> BoResu
 
     let mut checkpoint_synced = true;
     let mut notes = Vec::new();
-    if ckpt_path.exists() {
-        if let Ok(raw) = fs::read_to_string(&ckpt_path) {
-            if let Ok(mut ckpt) = serde_json::from_str::<CampaignCheckpoint>(&raw) {
-                if ckpt.completed_keys != verdict_keys {
-                    checkpoint_synced = false;
-                    notes.push(format!(
-                        "checkpoint key count {} differs from verified verdict count {}",
-                        ckpt.completed_keys.len(),
-                        verdict_keys.len()
-                    ));
-                    if apply_repair {
-                        ckpt.completed_keys = verdict_keys.clone();
-                        ckpt.updated_utc = chrono::Utc::now().to_rfc3339();
-                        let pretty = serde_json::to_string_pretty(&ckpt).map_err(|source| {
-                            BoError::Serialization {
-                                context: "serialize reconciled checkpoint".to_string(),
-                                source,
-                            }
-                        })?;
-                        fs::write(&ckpt_path, pretty).map_err(|source| BoError::Io {
-                            context: format!("write {}", ckpt_path.display()),
-                            source,
-                        })?;
-                        checkpoint_synced = true;
-                        notes.push("reconciled checkpoint.json with verified verdicts".to_string());
-                    }
-                }
-            }
+    if ckpt_path.exists()
+        && let Ok(raw) = fs::read_to_string(&ckpt_path)
+        && let Ok(mut ckpt) = serde_json::from_str::<CampaignCheckpoint>(&raw)
+        && ckpt.completed_keys != verdict_keys
+    {
+        checkpoint_synced = false;
+        notes.push(format!(
+            "checkpoint key count {} differs from verified verdict count {}",
+            ckpt.completed_keys.len(),
+            verdict_keys.len()
+        ));
+        if apply_repair {
+            ckpt.completed_keys = verdict_keys.clone();
+            ckpt.updated_utc = chrono::Utc::now().to_rfc3339();
+            let pretty =
+                serde_json::to_string_pretty(&ckpt).map_err(|source| BoError::Serialization {
+                    context: "serialize reconciled checkpoint".to_string(),
+                    source,
+                })?;
+            fs::write(&ckpt_path, pretty).map_err(|source| BoError::Io {
+                context: format!("write {}", ckpt_path.display()),
+                source,
+            })?;
+            checkpoint_synced = true;
+            notes.push("reconciled checkpoint.json with verified verdicts".to_string());
         }
     }
 

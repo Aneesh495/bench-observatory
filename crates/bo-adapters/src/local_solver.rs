@@ -174,10 +174,11 @@ fn solve_code_or_patch(
     }
 
     let _ = tools.apply_file_update(&target_file, &chosen_code);
-    if !passed_visible && subject.backend != BackendKind::DeterministicBaseline {
-        if let Ok(vis) = tools.run_visible_tests() {
-            passed_visible = vis.exit_code == Some(0) && !vis.timed_out;
-        }
+    if !passed_visible
+        && subject.backend != BackendKind::DeterministicBaseline
+        && let Ok(vis) = tools.run_visible_tests()
+    {
+        passed_visible = vis.exit_code == Some(0) && !vis.timed_out;
     }
 
     let mut out_files = task.displayed_input.starter_files.clone();

@@ -109,22 +109,22 @@ mod tests {
                         break;
                     }
                     req_buf.extend_from_slice(&chunk[..n]);
-                    if hdr_end.is_none() {
-                        if let Some(pos) = req_buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let end = pos + 4;
-                            hdr_end = Some(end);
-                            let hdr_str = String::from_utf8_lossy(&req_buf[..end]).to_lowercase();
-                            for line in hdr_str.lines() {
-                                if let Some(v) = line.strip_prefix("content-length:") {
-                                    content_len = v.trim().parse().unwrap_or(0);
-                                }
+                    if hdr_end.is_none()
+                        && let Some(pos) = req_buf.windows(4).position(|w| w == b"\r\n\r\n")
+                    {
+                        let end = pos + 4;
+                        hdr_end = Some(end);
+                        let hdr_str = String::from_utf8_lossy(&req_buf[..end]).to_lowercase();
+                        for line in hdr_str.lines() {
+                            if let Some(v) = line.strip_prefix("content-length:") {
+                                content_len = v.trim().parse().unwrap_or(0);
                             }
                         }
                     }
-                    if let Some(end) = hdr_end {
-                        if req_buf.len() >= end + content_len {
-                            break;
-                        }
+                    if let Some(end) = hdr_end
+                        && req_buf.len() >= end + content_len
+                    {
+                        break;
                     }
                 }
                 let body = r#"{"choices":[{"message":{"content":"{\"ok\":true}"},"finish_reason":"stop"}],"usage":{"prompt_tokens":42,"completion_tokens":7}}"#;

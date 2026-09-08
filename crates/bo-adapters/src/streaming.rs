@@ -106,10 +106,10 @@ impl SseStreamAccumulator {
             {
                 self.record_delta(delta, elapsed_ms);
             }
-            if let Some(fr) = choice.get("finish_reason").and_then(|f| f.as_str()) {
-                if !fr.is_empty() {
-                    self.finish_reason = Some(fr.to_string());
-                }
+            if let Some(fr) = choice.get("finish_reason").and_then(|f| f.as_str())
+                && !fr.is_empty()
+            {
+                self.finish_reason = Some(fr.to_string());
             }
         }
     }

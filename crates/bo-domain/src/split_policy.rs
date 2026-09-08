@@ -56,16 +56,16 @@ pub fn validate_suite_freeze_policy(
                 message: format!("task '{}' is not rights-cleared for evaluation", t.task_id),
             });
         }
-        if let Ok(created) = DateTime::parse_from_rfc3339(&t.provenance.created_utc) {
-            if created.with_timezone(&Utc) > policy.contamination_cutoff_utc {
-                return Err(BoError::Validation {
-                    field: "created_utc".to_string(),
-                    message: format!(
-                        "task '{}' creation timestamp {} exceeds freeze cutoff {}",
-                        t.task_id, t.provenance.created_utc, policy.contamination_cutoff_utc
-                    ),
-                });
-            }
+        if let Ok(created) = DateTime::parse_from_rfc3339(&t.provenance.created_utc)
+            && created.with_timezone(&Utc) > policy.contamination_cutoff_utc
+        {
+            return Err(BoError::Validation {
+                field: "created_utc".to_string(),
+                message: format!(
+                    "task '{}' creation timestamp {} exceeds freeze cutoff {}",
+                    t.task_id, t.provenance.created_utc, policy.contamination_cutoff_utc
+                ),
+            });
         }
         match t.split {
             TaskSplit::Dev => {
