@@ -138,7 +138,7 @@ fn assemble_state_patch(task_id: String, spec: &StatePatchSpec, cohort: usize) -
 /// Generates 32 held-out multi-file repository patches targeting connection pools,
 /// archive path safety, WAL frame CRCs, and token bucket transitions.
 pub fn generate_state_patch_tasks() -> Vec<TaskBundle> {
-    let specs = vec![
+    let specs = [
         StatePatchSpec {
             slug: "conn-pool-evict",
             title: "Idle Keep-Alive Pool Stale Connection Eviction",

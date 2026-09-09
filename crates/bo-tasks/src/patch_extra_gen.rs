@@ -148,7 +148,7 @@ fn assemble_extra_patch(task_id: String, spec: &ExtraPatchSpec, cohort: usize) -
 /// Generates 36 additional multi-file held-out repository patch tasks across
 /// 12 systems-engineering architectures.
 pub fn generate_extra_repo_patch_tasks() -> Vec<TaskBundle> {
-    let specs = vec![
+    let specs = [
         ExtraPatchSpec {
             slug: "raft-term-fence",
             title: "Raft Vote Term Fencing & Log Up-To-Date Fix",

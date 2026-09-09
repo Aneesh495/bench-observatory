@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn unified_diff_parse_apply_and_render_roundtrip() {
-        let base = vec![RepoFile {
+        let base = [RepoFile {
             path: "src/app.py".into(),
             content: "def add(a, b):\n    return a - b\n".into(),
             read_only: false,
@@ -66,7 +66,7 @@ mod tests {
 
     #[test]
     fn static_security_scanner_flags_disallowed_network_imports() {
-        let files = vec![RepoFile {
+        let files = [RepoFile {
             path: "src/sol.py".into(),
             content: "import socket\ns = socket.socket()\n".into(),
             read_only: false,

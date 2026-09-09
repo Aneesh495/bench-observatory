@@ -134,7 +134,7 @@ fn assemble_sys_code(task_id: String, tpl: &SysCodeTemplate, cohort: usize) -> T
 
 /// Generates 32 held-out protocol codec, framing, cryptography, and sketch tasks across Python, Node.js, and Rust.
 pub fn generate_systems_code_tasks() -> Vec<TaskBundle> {
-    let tpls = vec![
+    let tpls = [
         SysCodeTemplate {
             slug: "bencode-codec",
             title: "Canonical Bencode Encoder and Decoder",

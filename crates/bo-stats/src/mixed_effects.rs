@@ -174,7 +174,7 @@ mod tests {
 
     #[test]
     fn deterministic_task_spread_has_high_icc_and_zero_flaky_count() {
-        let rows = vec![
+        let rows = [
             v_row("beam", "t1", 1, true),
             v_row("beam", "t1", 2, true),
             v_row("beam", "t2", 1, false),
@@ -188,7 +188,7 @@ mod tests {
 
     #[test]
     fn seed_flaky_task_lowers_icc_and_counts_flaky_tasks() {
-        let rows = vec![
+        let rows = [
             v_row("fast", "t1", 1, true),
             v_row("fast", "t1", 2, false),
             v_row("fast", "t2", 1, true),

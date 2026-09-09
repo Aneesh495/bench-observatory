@@ -225,7 +225,7 @@ mod tests {
 
     #[test]
     fn parses_openai_sse_stream_and_computes_ttft_tpot() {
-        let frames = vec![
+        let frames = [
             (
                 35,
                 r#"data: {"choices":[{"delta":{"content":"def f():\n"}}]}"#,
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn parses_anthropic_sse_stream_deltas() {
-        let frames = vec![
+        let frames = [
             (
                 10,
                 r#"data: {"type":"message_start","message":{"usage":{"input_tokens":50}}}"#,

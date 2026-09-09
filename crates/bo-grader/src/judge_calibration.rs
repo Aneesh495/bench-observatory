@@ -161,7 +161,7 @@ mod tests {
 
     #[test]
     fn quantifies_high_preference_failure_and_false_completion_rate() {
-        let verdicts = vec![
+        let verdicts = [
             stub_verdict("beam", VerdictStatus::Pass, 0.92, false),
             stub_verdict("fast", VerdictStatus::Fail, 0.81, true),
             stub_verdict("fast", VerdictStatus::Fail, 0.30, false),

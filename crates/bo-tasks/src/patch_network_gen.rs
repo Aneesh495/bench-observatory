@@ -138,7 +138,7 @@ fn assemble_net_patch(task_id: String, spec: &NetPatchSpec, cohort: usize) -> Ta
 /// Generates 32 held-out multi-file repository patches for TLS wildcard matching, HTTP ETag,
 /// gRPC deadline propagation, S3 multipart ETags, and connection draining.
 pub fn generate_network_patch_tasks() -> Vec<TaskBundle> {
-    let specs = vec![
+    let specs = [
         NetPatchSpec {
             slug: "tls-sni-wildcard",
             title: "RFC 6125 Single-Label TLS Wildcard SAN Matcher",

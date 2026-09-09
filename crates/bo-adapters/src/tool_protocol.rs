@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn exports_all_three_provider_tool_dialects() {
-        let allowed = vec!["read_file".to_string(), "list_files".to_string()];
+        let allowed = ["read_file".to_string(), "list_files".to_string()];
         let oai = export_tool_schemas(ProviderToolDialect::OpenAi, &allowed);
         let ant = export_tool_schemas(ProviderToolDialect::Anthropic, &allowed);
         let gem = export_tool_schemas(ProviderToolDialect::Gemini, &allowed);

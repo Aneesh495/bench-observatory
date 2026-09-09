@@ -98,7 +98,7 @@ mod tests {
             TaskSplit::HeldOut,
             "implement topological sorting with lexicographic heap tie breaking and cycle rejection",
         );
-        let corpus = vec![ContaminationCorpusEntry {
+        let corpus = [ContaminationCorpusEntry {
             entry_id: "ext-99".into(),
             source: "public-dump".into(),
             published_utc: "2026-09-01T00:00:00Z".into(),

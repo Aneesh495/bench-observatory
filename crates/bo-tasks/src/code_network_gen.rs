@@ -127,7 +127,7 @@ fn assemble_net_code(task_id: String, tpl: &NetCodeTpl, cohort: usize) -> TaskBu
 
 /// Generates 32 held-out network wire-codec, DNS/CIDR, WebSocket framing, and hashing tasks.
 pub fn generate_network_code_tasks() -> Vec<TaskBundle> {
-    let tpls = vec![
+    let tpls = [
         NetCodeTpl {
             slug: "dns-wire-name",
             title: "RFC 1035 DNS Wire Name Decompressor with Pointer Loop Guard",

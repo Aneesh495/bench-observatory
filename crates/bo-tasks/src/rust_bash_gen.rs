@@ -128,7 +128,7 @@ fn build_multilang_bundle(
 /// Generates 24 rights-cleared Rust and POSIX shell tasks (2 dev, 22 held_out)
 /// compiled and executed natively inside the isolated sandbox.
 pub fn generate_rust_and_bash_tasks() -> Vec<TaskBundle> {
-    let dev_tpls = vec![
+    let dev_tpls = [
         MultiLangTemplate {
             slug: "rs-dev-ringbuf",
             title: "Rust Fixed-Capacity Ring Buffer",
@@ -161,7 +161,7 @@ pub fn generate_rust_and_bash_tasks() -> Vec<TaskBundle> {
         },
     ];
 
-    let held_tpls = vec![
+    let held_tpls = [
         MultiLangTemplate {
             slug: "rs-leb128",
             title: "Rust Unsigned LEB128 Varint Codec",

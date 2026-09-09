@@ -138,7 +138,7 @@ fn assemble_st_patch(task_id: String, spec: &StoragePatchSpec, cohort: usize) ->
 /// Generates 32 held-out multi-file repository patches targeting buffer pool pinning,
 /// unique-index NULL semantics, fuzzy checkpoints, and compaction triggers.
 pub fn generate_storage_patch_tasks() -> Vec<TaskBundle> {
-    let specs = vec![
+    let specs = [
         StoragePatchSpec {
             slug: "bufpool-pin-evict",
             title: "Buffer Pool Pinned Page Eviction Guard",

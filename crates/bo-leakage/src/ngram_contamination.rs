@@ -176,11 +176,11 @@ mod tests {
 
     #[test]
     fn inverted_matrix_filters_below_threshold() {
-        let q = vec![(
+        let q = [(
             "q1".to_string(),
             "alpha beta gamma delta epsilon".to_string(),
         )];
-        let r = vec![
+        let r = [
             (
                 "r1".to_string(),
                 "unrelated text about compilers and memory".to_string(),

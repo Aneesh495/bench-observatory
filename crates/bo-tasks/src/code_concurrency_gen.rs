@@ -128,7 +128,7 @@ fn assemble_cc_code(task_id: String, tpl: &ConcurrencyCodeTpl, cohort: usize) ->
 
 /// Generates 32 held-out concurrency, MVCC, lock management, and consensus algorithm tasks.
 pub fn generate_concurrency_code_tasks() -> Vec<TaskBundle> {
-    let tpls = vec![
+    let tpls = [
         ConcurrencyCodeTpl {
             slug: "mvcc-read",
             title: "MVCC Snapshot Isolation Version Resolver",

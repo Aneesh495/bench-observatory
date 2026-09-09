@@ -127,7 +127,7 @@ fn assemble_storage_code(task_id: String, tpl: &StorageCodeTpl, cohort: usize) -
 
 /// Generates 32 held-out database storage engine, LSM compaction, B+tree scan, and query execution tasks.
 pub fn generate_storage_code_tasks() -> Vec<TaskBundle> {
-    let tpls = vec![
+    let tpls = [
         StorageCodeTpl {
             slug: "lsm-level-merge",
             title: "LSM-Tree Multi-Run Tombstone-Aware Merge Compactor",

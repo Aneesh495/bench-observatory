@@ -96,7 +96,7 @@ mod tests {
             details: BTreeMap::new(),
             signature_hex: "sig".into(),
         };
-        let verdicts = vec![
+        let verdicts = [
             mk("t1", "strong", true),
             mk("t2", "strong", true),
             mk("t3", "strong", true),

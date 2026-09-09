@@ -127,7 +127,7 @@ fn assemble_comp_code(task_id: String, tpl: &CompilerCodeTpl, cohort: usize) -> 
 
 /// Generates 32 held-out compiler optimization, register allocation, and query evaluation tasks.
 pub fn generate_compiler_code_tasks() -> Vec<TaskBundle> {
-    let tpls = vec![
+    let tpls = [
         CompilerCodeTpl {
             slug: "ast-const-fold",
             title: "Arithmetic AST Recursive Constant Folder",

@@ -192,14 +192,14 @@ mod tests {
             max_dev_ratio: 50,
             ..SuiteFreezePolicy::default()
         };
-        let bad = vec![
+        let bad = [
             task("d1", TaskSplit::Dev, "shared"),
             task("h1", TaskSplit::HeldOut, "shared"),
             task("h2", TaskSplit::HeldOut, "ok"),
         ];
         assert!(validate_suite_freeze_policy(&bad, None, &pol).is_err());
 
-        let good = vec![
+        let good = [
             task("d1", TaskSplit::Dev, "dev-g"),
             task("h1", TaskSplit::HeldOut, "h1-g"),
             task("h2", TaskSplit::HeldOut, "h2-g"),

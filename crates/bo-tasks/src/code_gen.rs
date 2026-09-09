@@ -144,7 +144,7 @@ fn build_code_bundle(
 /// Generates 55 original rights-cleared code-creation tasks (5 dev, 50 held_out)
 /// across Python and Node.js runtimes with hidden tests and adversarial controls.
 pub fn generate_code_creation_tasks() -> Vec<TaskBundle> {
-    let templates = vec![
+    let templates = [
         CodeTemplate {
             slug: "merge-intervals",
             title: "Weighted Interval Coalescer",
@@ -504,7 +504,7 @@ pub fn generate_code_creation_tasks() -> Vec<TaskBundle> {
         },
     ];
 
-    let dev_templates = vec![
+    let dev_templates = [
         CodeTemplate {
             slug: "balanced-brackets",
             title: "Multi-Delimiter Bracket Balance Checker",

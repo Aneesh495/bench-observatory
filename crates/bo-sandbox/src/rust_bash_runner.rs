@@ -27,7 +27,7 @@ pub fn execute_rust_in_sandbox(
 ) -> BoResult<SandboxOutcome> {
     let bin_path = "target_bin";
     let rustc_bin = resolve_rustc_binary();
-    let compile_cmd = vec![
+    let compile_cmd = [
         rustc_bin,
         "--edition".to_string(),
         "2021".to_string(),
@@ -48,7 +48,7 @@ pub fn execute_rust_in_sandbox(
         });
     }
 
-    let run_cmd = vec![format!("./{bin_path}")];
+    let run_cmd = [format!("./{bin_path}")];
     execute_in_sandbox(workspace, &run_cmd, policy)
 }
 
@@ -58,6 +58,6 @@ pub fn execute_shell_in_sandbox(
     script_rel_path: &str,
     policy: &ResourcePolicy,
 ) -> BoResult<SandboxOutcome> {
-    let cmd = vec!["/bin/sh".to_string(), script_rel_path.to_string()];
+    let cmd = ["/bin/sh".to_string(), script_rel_path.to_string()];
     execute_in_sandbox(workspace, &cmd, policy)
 }

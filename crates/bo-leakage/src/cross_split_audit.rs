@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn computes_entropy_and_detects_disjoint_groups() {
-        let tasks = vec![
+        let tasks = [
             mk("t1", TaskSplit::Dev, TaskDomain::CodeCreation, "grp-dev"),
             mk("t2", TaskSplit::HeldOut, TaskDomain::RepoPatch, "grp-h1"),
             mk(

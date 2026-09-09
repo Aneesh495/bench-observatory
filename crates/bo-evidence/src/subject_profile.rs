@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn builds_quantiles_refusal_f1_and_domain_extremes() {
-        let rows = vec![
+        let rows = [
             v("s1", TaskDomain::CodeCreation, true, 10, RefusalClass::None),
             v("s1", TaskDomain::RepoPatch, false, 100, RefusalClass::None),
             v(

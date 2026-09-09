@@ -138,7 +138,7 @@ fn assemble_txn_patch(task_id: String, spec: &TxnPatchSpec, cohort: usize) -> Ta
 /// Generates 32 held-out multi-file repository patch tasks covering atomic transaction logs,
 /// SSI write-skew rejection, idempotency dedup, semaphore cleanup, and offset commits.
 pub fn generate_txn_patch_tasks() -> Vec<TaskBundle> {
-    let specs = vec![
+    let specs = [
         TxnPatchSpec {
             slug: "ssi-write-skew",
             title: "Serializable Snapshot Write-Skew Conflict Detector",

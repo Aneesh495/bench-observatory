@@ -138,7 +138,7 @@ fn assemble_sys_patch(task_id: String, spec: &SysPatchSpec, cohort: usize) -> Ta
 /// Generates 32 held-out multi-file repository patch tasks targeting systems state machines,
 /// fencing tokens, WAL compaction, retry budgets, and singleflight coalescing.
 pub fn generate_systems_patch_tasks() -> Vec<TaskBundle> {
-    let specs = vec![
+    let specs = [
         SysPatchSpec {
             slug: "lease-fence-guard",
             title: "Stale Fencing Token Rejection in Lease Store",

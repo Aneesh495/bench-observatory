@@ -187,7 +187,7 @@ pub fn generate_repo_patch_tasks() -> Vec<TaskBundle> {
         rationale: "Enforces unique job IDs, checks missing dependencies, uses (-priority, job_id) min-heap Kahn topological order, and rejects cycles.",
     };
 
-    let blueprints = vec![
+    let blueprints = [
         hard_scheduler,
         PatchBlueprint {
             slug: "wal-compactor",

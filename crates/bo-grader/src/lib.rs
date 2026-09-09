@@ -148,7 +148,7 @@ mod tests {
 
     #[test]
     fn multi_judge_panel_computes_fleiss_kappa_and_tau() {
-        let ratings = vec![vec![2, 2, 2], vec![0, 0, 1], vec![1, 1, 1], vec![2, 1, 2]];
+        let ratings = [vec![2, 2, 2], vec![0, 0, 1], vec![1, 1, 1], vec![2, 1, 2]];
         let rep = compute_multi_judge_agreement(&ratings, 3);
         assert_eq!(rep.items_count, 4);
         assert_eq!(rep.judges_count, 3);

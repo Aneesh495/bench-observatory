@@ -130,7 +130,7 @@ fn assemble_extra_code(task_id: String, tpl: &ExtraCodeTemplate, cohort: usize) 
 
 /// Generates 24 held-out algorithmic and systems coding tasks across 8 distinct domains.
 pub fn generate_extra_code_tasks() -> Vec<TaskBundle> {
-    let tpls = vec![
+    let tpls = [
         ExtraCodeTemplate {
             slug: "base32-crockford",
             title: "Crockford Base32 Encoder and Decoder",

@@ -64,7 +64,7 @@ pub fn score_rubric(
 /// Spearman rho, and MAE) over a calibrated fixture set.
 pub fn compute_human_calibration() -> HumanReviewCalibration {
     // 12 blinded reviewer items comparing rubric scorer against human panel ratings.
-    let items = vec![
+    let items = [
         BlindedHumanItem {
             item_id: "h01".into(),
             human_score: 0.95,

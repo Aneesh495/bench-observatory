@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn classifies_stable_flaky_and_false_completion_cells() {
-        let rows = vec![
+        let rows = [
             v("beam", "t1", 1, true, false),
             v("beam", "t1", 2, true, false),
             v("fast", "t1", 1, true, false),
