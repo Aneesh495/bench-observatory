@@ -157,7 +157,7 @@ mod tests {
         let mut doms = BTreeMap::new();
         doms.insert("t1".into(), TaskDomain::CodeCreation);
 
-        let l1 = compute_subject_cost_ledger(&priced, &[exec.clone()], &doms);
+        let l1 = compute_subject_cost_ledger(&priced, std::slice::from_ref(&exec), &doms);
         // 400k uncached * $2/M = 0.80, 100k cached * $0.5/M = 0.05, 250k out * $8/M = 2.00 => 2.85
         assert!((l1.known_cost_usd.unwrap() - 2.85).abs() < 1e-9);
         assert_eq!(l1.domain_token_totals[&TaskDomain::CodeCreation], 750_000);

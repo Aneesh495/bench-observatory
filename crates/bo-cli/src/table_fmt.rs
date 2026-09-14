@@ -54,8 +54,8 @@ pub fn format_gates_table(report: &AcceptanceGateReport) -> String {
             "{:<6} {:<6} {:<36} {:<24}",
             g.gate_id,
             if g.passed { "PASS" } else { "FAIL" },
-            &g.title.chars().take(35).collect::<String>(),
-            &g.observed_metric.chars().take(23).collect::<String>()
+            g.title.chars().take(35).collect::<String>(),
+            g.observed_metric.chars().take(23).collect::<String>()
         ));
     }
     lines.join("\n")
